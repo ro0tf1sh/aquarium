@@ -72,7 +72,7 @@ final class Swimmer {
 
     private double width(double t) {
         double e = kind == Kind.WHALE ? 0.55 : 0.7, tail = kind == Kind.WHALE ? 0.07 : 0.12;
-        return size * (tail + (1 - tail) * Math.sin(Math.PI * Math.pow(0.08 + 0.92 * t, e)));
+        return size * (tail + (1 - tail) * Math.sin(Math.PI * Math.pow((kind == Kind.WHALE ? 0.08 : 0.07) + 0.92 * t, e)));
     }
 
     void paint(Graphics2D g, Color water, double dim) {
@@ -120,7 +120,8 @@ final class Swimmer {
 
         // body outline around the chain, shaded from a dark back to a pale belly
         int cnt = 2 * n + 1; double[] px = new double[cnt], py = new double[cnt];
-        px[0] = x[0] + dx[0] * size * 0.6; py[0] = y[0] + dy[0] * size * 0.6;
+        double snout = kind == Kind.WHALE ? 0.6 : 0.7;
+        px[0] = x[0] + dx[0] * size * snout; py[0] = y[0] + dy[0] * size * snout;
         for (int i = 0; i < n; i++) {
             px[1 + i] = x[i] + nx[i] * w[i]; py[1 + i] = y[i] + ny[i] * w[i];
             px[cnt - 1 - i] = x[i] - nx[i] * w[i]; py[cnt - 1 - i] = y[i] - ny[i] * w[i];
@@ -160,12 +161,16 @@ final class Swimmer {
         pec.closePath();
         g.setColor(finFill); g.fill(pec);
 
-        // eye
-        double er = size * (kind == Kind.WHALE ? 0.06 : 0.13);
+        // eye: small, dark and calm, with a faint iris and a tiny glint
         int e = kind == Kind.WHALE ? 2 : 1;
-        double ex = x[e] + nx[e] * w[e] * 0.25 * side + dx[e] * size * 0.15, ey = y[e] + ny[e] * w[e] * 0.25 * side + dy[e] * size * 0.15;
-        if (kind == Kind.FISH) { g.setColor(Tank.mix(new Color(0xc9b98a), water, fade)); g.fill(new Ellipse2D.Double(ex - er, ey - er, 2 * er, 2 * er)); er *= 0.6; }
+        double er = size * (kind == Kind.WHALE ? 0.05 : 0.085);
+        double ex = x[e] + nx[e] * w[e] * 0.18 * side + dx[e] * size * 0.3, ey = y[e] + ny[e] * w[e] * 0.18 * side + dy[e] * size * 0.3;
+        if (kind == Kind.FISH && size > 16) {
+            Color iris = Tank.mix(Tank.mix(cBack, cBelly, 0.5), new Color(0x05080d), 0.35);
+            g.setColor(iris); g.fill(new Ellipse2D.Double(ex - er * 1.35, ey - er * 1.35, 2.7 * er, 2.7 * er));
+        }
         g.setColor(new Color(0x05080d)); g.fill(new Ellipse2D.Double(ex - er, ey - er, 2 * er, 2 * er));
+        if (size > 16) { g.setColor(new Color(1f, 1f, 1f, (float) (0.35 * (1 - fade)))); g.fill(new Ellipse2D.Double(ex - er * 0.55 + nx[e] * er * 0.3, ey - er * 0.55 + ny[e] * er * 0.3, er * 0.5, er * 0.5)); }
     }
 
     private static double[] rot(double x, double y, double a) {
