@@ -17,7 +17,7 @@ import javax.swing.Timer;
 /**
  * Aquarium.
  *
- * Options: --cats (cat cinema: a few bright fish that dart about and flee from the pointer), --software (let the processor draw instead of the graphics card), --seed N, --hour H (0..24, default: local time), --fullscreen, --fps N (default 30),
+ * Options: --cats (cat cinema: three bright fish join the others, dart about and flee from the pointer), --software (let the processor draw instead of the graphics card), --seed N, --hour H (0..24, default: local time), --fullscreen, --fps N (default 30),
  * --pace X (time between guests, 1 = often, 10 = rarely), --pixel (finds from another era as picture elements).
  * --summon name,name (guests that are there from the start). --snapshot FILE [--at SECONDS] [--size WxH] renders one frame without opening a window.
  *
