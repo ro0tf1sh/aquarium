@@ -15,12 +15,12 @@ falls back to drawing in software.
 
 ## Install
 
-Version 1.1 comes as a package for Debian 13 (trixie) on x86-64, on the
+Version 1.1.1 comes as a package for Debian 13 (trixie) on x86-64, on the
 [releases page](https://github.com/ro0tf1sh/aquarium/releases). It installs the Java runtime it needs and puts
 "Aquarium" into the menu of the desktop, with the entries "In a window" and "Cat cinema".
 
 ```sh
-sudo apt install ./aquarium_1.1-1_amd64.deb
+sudo apt install ./aquarium_1.1.1-1_amd64.deb
 ```
 
 After that `aquarium` starts it from a terminal, with the options below.
@@ -83,8 +83,9 @@ more the plants sway and the livelier the shoal becomes. When the music stops th
 
 For this the program reads the output of the sound server through `parec` (package `pulseaudio-utils`) or
 `pw-record` (package `pipewire-bin`), whichever is there. The sound is turned into two numbers, how loud it is
-and whether a beat just fell, and thrown away. Nothing is stored and nothing leaves the program. Without
-`--music` and the key M nothing is read at all.
+and whether a beat just fell, and thrown away. Nothing is stored and nothing leaves the program. The key M is remembered: switched on once, the
+music is on at the next start too, until M switches it off again. Before that, and without `--music`, nothing is
+read at all.
 
 ## The day in the tank
 

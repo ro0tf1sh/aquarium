@@ -24,6 +24,8 @@ final class GlWindow {
             glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 2);
             glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
             glfwWindowHint(GLFW_STENCIL_BITS, 8);
+            // in fullscreen the tank stays where it is when another window is clicked; by default it would minimise itself
+            glfwWindowHint(GLFW_AUTO_ICONIFY, GLFW_FALSE);
             window = glfwCreateWindow(w, h, "Aquarium", NULL, NULL);
             if (window == NULL) throw new IllegalStateException("no window with OpenGL 3.2");
             glfwMakeContextCurrent(window); GL.createCapabilities();
@@ -38,7 +40,7 @@ final class GlWindow {
                 else if (key == GLFW_KEY_F || key == GLFW_KEY_F11) toggleFullscreen();
                 else if (key == GLFW_KEY_P) Pix.on = !Pix.on;
                 else if (key == GLFW_KEY_C) tank.cats = !tank.cats;
-                else if (key == GLFW_KEY_M) tank.listen(!tank.listening());
+                else if (key == GLFW_KEY_M) Main.toggleMusic(tank);
                 else if (key == GLFW_KEY_SPACE) paused = !paused;
                 else if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9) tank.summon(Tank.GUESTS[key - GLFW_KEY_1]);
             });

@@ -26,6 +26,19 @@ import javax.swing.Timer;
  * Keys: F fullscreen, P pixel look for the finds, C cat cinema, M music on and off, 1 to 9 call a guest, Space pause, Esc or Q quit.
  */
 public final class Main {
+    private static java.util.prefs.Preferences prefs() { return java.util.prefs.Preferences.userNodeForPackage(Main.class); }
+
+    private static boolean musicWanted() {
+        try { return prefs().getBoolean("music", false); } catch (RuntimeException e) { return false; }
+    }
+
+    /** The key M: music on or off, and the choice is kept for the next start. */
+    static void toggleMusic(Tank tank) {
+        boolean on = !tank.listening();
+        tank.listen(on);
+        try { prefs().putBoolean("music", on); } catch (RuntimeException e) { /* no place to keep it: it holds for this run */ }
+    }
+
     public static void main(String[] a) throws Exception {
         long seed = System.nanoTime(); double hour = -1, at = 20, pace = 1, day = 0; boolean full = false, software = false, cats = false, music = false; String shot = null, summon = ""; int w = 1600, h = 900, fps = 30;
         for (int i = 0; i < a.length; i++) {
@@ -57,7 +70,8 @@ public final class Main {
             javax.imageio.ImageIO.write(img, "png", new File(shot));
             return;
         }
-        if (music) tank.listen(true);
+        // the key M is remembered: who switched the music on once has it the next time without asking again
+        if (music || musicWanted()) tank.listen(true);
         if (!software) {
             try { Tank.direct = true; new GlWindow().run(tank, w, h, full, fps); return; }
             catch (Throwable e) { Tank.direct = false; System.err.println("graphics card not usable (" + e + "), drawing in software instead"); }
@@ -84,7 +98,7 @@ public final class Main {
                     else if (k == KeyEvent.VK_F || k == KeyEvent.VK_F11) dev.setFullScreenWindow(dev.getFullScreenWindow() == f ? null : f);
                     else if (k == KeyEvent.VK_P) Pix.on = !Pix.on;
                     else if (k == KeyEvent.VK_C) tank.cats = !tank.cats;
-                    else if (k == KeyEvent.VK_M) tank.listen(!tank.listening());
+                    else if (k == KeyEvent.VK_M) toggleMusic(tank);
                     else if (k == KeyEvent.VK_SPACE) paused[0] = !paused[0];
                     else if (k >= KeyEvent.VK_1 && k <= KeyEvent.VK_9) tank.summon(Tank.GUESTS[k - KeyEvent.VK_1]);
                 }
