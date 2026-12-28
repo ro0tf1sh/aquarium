@@ -29,6 +29,10 @@ final class Ear {
 
     private volatile Process process;
     private volatile boolean running;
+    /** Counts the starts: a listener of an earlier start ends itself, also when the next start came at once. */
+    private volatile int turn;
+    /** After this many seconds of nothing but zeros the recorder is started anew: the sound may have moved to another output. */
+    private static final double DEAD = 15;
     private Thread thread;
 
     /** How loud it is right now, 0 (silence) to 1 (as loud as it got lately). */
@@ -65,13 +69,14 @@ final class Ear {
     synchronized void start() {
         if (running) return;
         running = true;
-        thread = new Thread(this::listen, "ear");
+        final int mine = ++turn;
+        thread = new Thread(() -> listen(mine), "ear");
         thread.setDaemon(true); thread.start();
     }
 
     /** Stops listening and ends the recorder. */
     synchronized void stop() {
-        running = false; level = 0; beats.set(0);
+        running = false; turn++; level = 0; beats.set(0);
         Process p = process;
         if (p != null) p.destroy();
         if (thread != null) thread.interrupt();
@@ -80,19 +85,21 @@ final class Ear {
 
     boolean listening() { return running; }
 
-    private void listen() {
+    private boolean mine(int my) { return running && turn == my; }
+
+    private void listen(int my) {
         boolean told = false;
-        while (running) {
+        while (mine(my)) {
             boolean heard = false;
             for (List<String> command : RECORDERS) {
-                if (!running) return;
+                if (!mine(my)) return;
                 try {
                     Process p = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).redirectInput(ProcessBuilder.Redirect.from(new java.io.File("/dev/null"))).start();
                     process = p;
                     // however the program ends, the recorder ends with it
                     Thread end = new Thread(p::destroy);
                     Runtime.getRuntime().addShutdownHook(end);
-                    try { heard = read(p.getInputStream()); }
+                    try { heard = read(p.getInputStream(), my); }
                     finally {
                         p.destroy(); process = null;
                         try { Runtime.getRuntime().removeShutdownHook(end); } catch (IllegalStateException e) { /* the program is ending */ }
@@ -100,23 +107,30 @@ final class Ear {
                 } catch (IOException e) { /* this recorder is not installed: the next one */ }
                 if (heard) break;
             }
+            if (!mine(my)) return;
             level = 0;
-            if (!running) return;
             if (!heard && !told) { told = true; System.err.println("cannot listen to the music: neither parec nor pw-record delivers sound; the tank stays as it is"); }
             // the sound server may come back, or the output may have changed: try again in a while
-            try { Thread.sleep(5000); } catch (InterruptedException e) { return; }
+            try { Thread.sleep(heard ? 500 : 5000); } catch (InterruptedException e) { return; }
         }
     }
 
     /** Reads until the recorder ends. Returns true if it delivered sound at all. */
-    private boolean read(InputStream in) throws IOException {
-        byte[] bytes = new byte[2 * BLOCK]; short[] samples = new short[BLOCK]; boolean any = false; int have = 0;
-        while (running) {
+    private boolean read(InputStream in, int my) throws IOException {
+        byte[] bytes = new byte[2 * BLOCK]; short[] samples = new short[BLOCK]; boolean any = false; int have = 0; long zeros = 0;
+        while (mine(my)) {
             int n = in.read(bytes, have, bytes.length - have);
             if (n < 0) break;
             have += n; int pairs = have / 2;
             for (int i = 0; i < pairs; i++) samples[i] = (short) ((bytes[2 * i] & 255) | bytes[2 * i + 1] << 8);
-            if (pairs > 0) { feed(samples, pairs); any = true; }
+            if (pairs > 0) {
+                feed(samples, pairs); any = true;
+                boolean sound = false;
+                for (int i = 0; i < pairs && !sound; i++) sound = samples[i] != 0;
+                zeros = sound ? 0 : zeros + pairs;
+                // the recorder holds on to the output it found at its start. Nothing at all for a while: look again
+                if (zeros > DEAD * RATE) break;
+            }
             // an odd byte waits for its other half
             if (have % 2 == 1) bytes[0] = bytes[have - 1];
             have %= 2;

@@ -288,13 +288,15 @@ final class Tank {
         double s = ph / H; W = pw / s; g.scale(s, s);
         double day = daylight(), cam = Math.sin(t * 0.05) * 40;
         double low = twilight();
-        // while the sun stands low the water near the surface turns warm
-        Color top = mix(mix(new Color(0x04101f), new Color(0x10506a), day), new Color(0x8c4a58), 0.24 * low), deep = mix(new Color(0x00030a), new Color(0x031628), day);
+        // while the sun stands low the water near the surface turns warm:
+        // it is a glow that lies on the upper third and thins out downwards; the water below keeps its blue
+        Color top = mix(new Color(0x04101f), new Color(0x10506a), day), glow = new Color(0xe8, 0x86, 0x4a, (int) Math.round(150 * low)), noGlow = new Color(0xe8, 0x86, 0x4a, 0), deep = mix(new Color(0x00030a), new Color(0x031628), day);
         Color water = mix(top, deep, 0.55);
         double dim = 0.08 + (1 - day) * 0.2;
         if (direct) {
             // the graphics card paints the still parts anew in every frame, that costs it nothing
             g.setPaint(new GradientPaint(0, 0, top, 0, (float) H, deep)); g.fill(new Rectangle2D.Double(0, 0, W + 2, H));
+            if (low > 0) { g.setPaint(new GradientPaint(0, 0, glow, 0, (float) (H * 0.42), noGlow)); g.fill(new Rectangle2D.Double(0, 0, W + 2, H * 0.42)); }
             g.setColor(mix(deep, water, 0.45));
             for (double[] r : rocks) { double x = wrap(r[0]); g.fill(new Ellipse2D.Double(x - r[2], H - 60 - r[1], 2 * r[2], 2 * r[1])); }
         } else {
@@ -305,6 +307,7 @@ final class Tank {
                 backdrop = g.getDeviceConfiguration().createCompatibleImage(dw, dh);
                 Graphics2D b = backdrop.createGraphics(); b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); b.scale(ds, ds);
                 b.setPaint(new GradientPaint(0, 0, top, 0, (float) H, deep)); b.fill(new Rectangle2D.Double(0, 0, W + 2, H));
+                if (low > 0) { b.setPaint(new GradientPaint(0, 0, glow, 0, (float) (H * 0.42), noGlow)); b.fill(new Rectangle2D.Double(0, 0, W + 2, H * 0.42)); }
                 b.setColor(mix(deep, water, 0.45));
                 for (double[] r : rocks) { double x = wrap(r[0]); b.fill(new Ellipse2D.Double(x - r[2], H - 60 - r[1], 2 * r[2], 2 * r[1])); }
                 b.setPaint(new RadialGradientPaint((float) (W / 2), (float) (H * 0.45), (float) (Math.max(W, H) * 0.75), new float[] { 0.55f, 1f },
@@ -325,8 +328,8 @@ final class Tank {
         // light from the surface: wide, soft and slow. Each shaft is one long glow that is brightest
         // at the surface and thins out downwards and sideways, so it has no edge at all.
         for (int i = 0; i < 5; i++) {
-            double a = (0.11 + 0.02 * Math.sin(t * 0.045 + i * 2.1)) * (0.25 + 0.75 * day) * (1 + 0.7 * beat * music);
-            float warm = (float) (0.6 * low);
+            double a = (0.11 + 0.02 * Math.sin(t * 0.045 + i * 2.1)) * (0.25 + 0.75 * day + 0.45 * low) * (1 + 0.7 * beat * music);
+            float warm = (float) low;
             double mid = (i + 0.5) / 5 * W + Math.sin(t * 0.018 + i * 1.7) * 90, wd = 150 + 30 * Math.sin(t * 0.023 + i);
             java.awt.geom.AffineTransform keep = g.getTransform();
             g.translate(mid, -40); g.rotate(-0.33); g.scale(wd, 860);

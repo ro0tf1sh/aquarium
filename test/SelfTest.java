@@ -78,6 +78,14 @@ public final class SelfTest {
         noise.feed(z, z.length);
         check("the last bit flickering (a silent sound card): level 0, no beat", noise.level() == 0 && noise.takeBeats() == 0);
 
+        // --- switching on and off in a hurry leaves one recorder at most, and none after the last off
+        Ear hurry = new Ear();
+        for (int i = 0; i < 6; i++) { hurry.start(); hurry.stop(); }
+        hurry.start(); Thread.sleep(1500);
+        long recorders = ProcessHandle.current().children().count();
+        hurry.stop(); Thread.sleep(800);
+        check("on and off seven times in a hurry: at most one recorder runs (" + recorders + "), none after the last off (" + ProcessHandle.current().children().count() + ")", recorders <= 1 && ProcessHandle.current().children().count() == 0);
+
         // --- the tank and the music
         Tank still = tank(13), same = tank(13);
         for (int i = 0; i < 600; i++) { still.step(1 / 30.0); same.step(1 / 30.0); }
