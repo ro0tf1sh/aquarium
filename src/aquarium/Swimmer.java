@@ -286,11 +286,25 @@ final class Swimmer implements Drawable {
             q = pt(t, -1, 0); px[cnt - 1 - i] = q[0]; py[cnt - 1 - i] = q[1];
         }
         Path2D hull = Tank.smooth(px, py, cnt);
-        double[] g0 = pt(0.35, 1, 0), g1 = pt(0.35, -1, 0);
-        Color low = Tank.mix(cBack, cBelly, 0.25 + 0.75 * fside);
-        g.setPaint(new LinearGradientPaint(new Point2D.Double(g0[0], g0[1]), new Point2D.Double(g1[0] + 0.01, g1[1] + 0.01),
-                new float[] { 0f, 0.42f, 0.8f, 1f }, new Color[] { cBack, Tank.mix(cBack, cBelly, 0.3), low, Tank.mix(low, cBack, 0.12) }));
-        g.fill(hull);
+        if (fine) {
+            double[] g0 = pt(0.35, 1, 0), g1 = pt(0.35, -1, 0);
+            Color low = Tank.mix(cBack, cBelly, 0.25 + 0.75 * fside);
+            g.setPaint(new LinearGradientPaint(new Point2D.Double(g0[0], g0[1]), new Point2D.Double(g1[0] + 0.01, g1[1] + 0.01),
+                    new float[] { 0f, 0.42f, 0.8f, 1f }, new Color[] { cBack, Tank.mix(cBack, cBelly, 0.3), low, Tank.mix(low, cBack, 0.12) }));
+            g.fill(hull);
+        } else {
+            // small fish: two plain tones instead of a shaded flank
+            g.setColor(Tank.mix(cBack, cBelly, 0.22)); g.fill(hull);
+            int k = n - 2; double[] bx2 = new double[2 * k], by2 = new double[2 * k];
+            for (int i = 0; i < k; i++) {
+                double t = (i + 1) / (double) (n - 1);
+                q = pt(t, -0.96, 0); bx2[i] = q[0]; by2[i] = q[1];
+                q = pt(t, 0.05 * fside - 0.9 * (1 - fside), 0); bx2[2 * k - 1 - i] = q[0]; by2[2 * k - 1 - i] = q[1];
+            }
+            Path2D under = new Path2D.Double(); under.moveTo(bx2[0], by2[0]);
+            for (int i = 1; i < 2 * k; i++) under.lineTo(bx2[i], by2[i]);
+            under.closePath(); g.setColor(Tank.mix(cBack, cBelly, 0.25 + 0.75 * fside)); g.fill(under);
+        }
 
         if (fine && fside > 0.5) {
             Color mk = new Color(dark.getRed(), dark.getGreen(), dark.getBlue(), 60);

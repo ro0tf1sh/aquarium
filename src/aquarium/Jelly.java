@@ -11,6 +11,7 @@ import java.awt.geom.Point2D;
 /** A softly glowing jellyfish that pulses its way through the dark. */
 final class Jelly implements Drawable {
     double x, y, vx, r, phase, z; final Color tint;
+    private java.awt.image.BufferedImage halo; private Color haloColor;
 
     Jelly(double x, double y, double vx, double r, double z, double phase, Color tint) { this.x = x; this.y = y; this.vx = vx; this.r = r * (1 - 0.45 * z); this.z = z; this.phase = phase; this.tint = tint; }
 
@@ -26,8 +27,18 @@ final class Jelly implements Drawable {
         double f = z * 0.5, squeeze = Math.sin(phase), rw = r * (1 - 0.13 * squeeze), rh = r * (0.78 + 0.12 * squeeze);
         Color c = Tank.mix(tint, water, f);
         float cr = c.getRed() / 255f, cg = c.getGreen() / 255f, cb = c.getBlue() / 255f, a = (float) (1 - f);
-        g.setPaint(new RadialGradientPaint(new Point2D.Double(x, y), (float) (r * 3.2), new float[] { 0f, 1f }, new Color[] { new Color(cr, cg, cb, 0.22f * a), new Color(cr, cg, cb, 0f) }));
-        g.fill(new Ellipse2D.Double(x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4));
+        // the halo is painted once per size and copied from then on
+        java.awt.geom.AffineTransform cur = g.getTransform();
+        int rad = (int) Math.ceil(r * 3.2 * cur.getScaleX());
+        if (halo == null || halo.getWidth() != 2 * rad || !c.equals(haloColor)) {
+            haloColor = c;
+            halo = g.getDeviceConfiguration().createCompatibleImage(2 * rad, 2 * rad, java.awt.Transparency.TRANSLUCENT);
+            Graphics2D h = halo.createGraphics();
+            h.setPaint(new RadialGradientPaint(new Point2D.Double(rad, rad), rad, new float[] { 0f, 1f }, new Color[] { new Color(cr, cg, cb, 0.22f * a), new Color(cr, cg, cb, 0f) }));
+            h.fill(new Ellipse2D.Double(0, 0, 2 * rad, 2 * rad)); h.dispose();
+        }
+        Point2D dev = cur.transform(new Point2D.Double(x, y), null);
+        g.setTransform(new java.awt.geom.AffineTransform()); g.drawImage(halo, (int) Math.round(dev.getX()) - rad, (int) Math.round(dev.getY()) - rad, null); g.setTransform(cur);
         g.setStroke(new BasicStroke((float) Math.max(0.6, r * 0.03), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.setColor(new Color(cr, cg, cb, 0.45f * a));
         for (int k = 0; k < 9; k++) {
@@ -40,8 +51,8 @@ final class Jelly implements Drawable {
         bell.curveTo(x - rw, y - rh * 1.35, x + rw, y - rh * 1.35, x + rw, y);
         for (int i = 0; i < 6; i++) { double x1 = x + rw - (i + 1) * rw / 3.0, xm = x + rw - (i + 0.5) * rw / 3.0; bell.quadTo(xm, y + r * 0.14, x1, y); }
         bell.closePath();
-        g.setPaint(new RadialGradientPaint(new Point2D.Double(x, y - rh * 0.5), (float) (r * 1.1), new float[] { 0f, 1f }, new Color[] { new Color(1f, 1f, 1f, 0.55f * a), new Color(cr, cg, cb, 0.30f * a) }));
-        g.fill(bell);
+        g.setColor(new Color(cr * 0.5f + 0.5f, cg * 0.5f + 0.5f, cb * 0.5f + 0.5f, 0.40f * a)); g.fill(bell);
+        g.setColor(new Color(1f, 1f, 1f, 0.22f * a)); g.fill(new Ellipse2D.Double(x - rw * 0.55, y - rh * 0.92, rw * 1.1, rh * 0.6));
         g.setColor(new Color(1f, 1f, 1f, 0.5f * a)); g.draw(bell);
     }
 }
