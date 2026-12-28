@@ -1,0 +1,46 @@
+.TH AQUARIUM 1 "December 2026" "aquarium" "User Commands"
+.SH NAME
+aquarium \- a calm aquarium for the desktop
+.SH SYNOPSIS
+.B aquarium
+[\fIoptions\fR]
+.SH DESCRIPTION
+A shoal, a few loners, jellyfish and a crab live in the tank. Now and then a guest passes through or
+something from another era sinks to the ground. The graphics card draws the picture; if it cannot be
+used, the program draws in software.
+.SH OPTIONS
+.TP
+.B \-\-fullscreen
+start in fullscreen
+.TP
+.B \-\-cats
+cat cinema: three bright fish join the others, dart about and flee from the pointer
+.TP
+.BI \-\-summon " name,name"
+guests that are there from the start: whale, shark, turtle, record, floppies, cassette, television,
+tapehead, bottle
+.TP
+.BI \-\-pace " X"
+time between guests, 1 = often, 10 = rarely
+.TP
+.BI \-\-hour " H"
+time of day in the tank, 0 to 24 (default: local time)
+.TP
+.B \-\-pixel
+draw the finds from another era as picture elements
+.TP
+.BI \-\-fps " N"
+frames per second, 5 to 120 (default 30)
+.TP
+.BI \-\-seed " N"
+the same number gives the same tank
+.TP
+.B \-\-software
+let the processor draw instead of the graphics card
+.TP
+.BI \-\-snapshot " FILE" " [\-\-at " SECONDS "] [\-\-size " WxH ]
+render one frame to a PNG without opening a window
+.SH KEYS
+F or F11 fullscreen, C cat cinema, P pixel look, 1 to 9 call a guest, Space pause, Esc or Q quit.
+.SH AUTHOR
+ro0tf1sh

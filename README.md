@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/aquarium.png" alt="The tank by day: a shoal, loners, jellyfish, a crab and a cassette on the ground" width="100%"></p>
+
 # Aquarium
 
 A calm aquarium for the desktop. A shoal, a few loners, jellyfish and a crab live in it. Now and then a guest
@@ -7,7 +9,25 @@ disks, a cassette, a television, a tape head, a bottle).
 The graphics card draws the picture, so the processor stays nearly idle. If the card cannot be used, the program
 falls back to drawing in software.
 
+<p align="center"><img src="docs/cats.png" alt="Cat cinema: three bright yellow fish among the others" width="100%"></p>
+<p align="center"><img src="docs/night.png" alt="The tank at night with a television on the ground" width="100%"></p>
+
+## Install
+
+Version 1.0 comes as a package for Debian 13 (trixie) on x86-64, on the
+[releases page](https://github.com/ro0tf1sh/aquarium/releases). It installs the Java runtime it needs and puts
+"Aquarium" into the menu of the desktop, with the entries "In a window" and "Cat cinema".
+
+```sh
+sudo apt install ./aquarium_1.0-1_amd64.deb
+```
+
+After that `aquarium` starts it from a terminal, with the options below.
+
 ## Requirements
+
+To build it yourself:
+
 
 - Java 21 or newer
 - Linux on x86-64 (the fetch script loads the Linux build of the graphics library)
@@ -20,6 +40,8 @@ falls back to drawing in software.
 ./build.sh
 ./run.sh
 ```
+
+`packaging/build-deb.sh` builds the package for Debian from that.
 
 ## Options
 
@@ -51,4 +73,6 @@ Nothing is computed or drawn while the window is minimised.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). The graphics library is not part of this repository, see [NOTICE](NOTICE).
+MIT, see [LICENSE](LICENSE). The graphics library LWJGL is not part of this repository; the package for
+Debian contains it unchanged. Its licence and the licences of the libraries built into it are in
+[licenses/](licenses), see [NOTICE](NOTICE).

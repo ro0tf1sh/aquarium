@@ -1,0 +1,3 @@
+#!/bin/sh
+# Starter of the installed package.
+exec java -cp "/usr/share/aquarium/aquarium.jar:/usr/share/aquarium/lib/*" aquarium.Main "$@"

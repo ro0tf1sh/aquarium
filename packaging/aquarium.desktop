@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=Aquarium
+GenericName=Desktop aquarium
+Comment=A calm aquarium with a shoal, guests and finds from another era
+Comment[de]=Ein ruhiges Aquarium mit Schwarm, Gästen und Fundstücken
+Exec=aquarium --fullscreen
+Icon=aquarium
+Terminal=false
+Categories=Game;Amusement;
+Keywords=fish;tank;screensaver;cat;
+Actions=window;cats;
+
+[Desktop Action window]
+Name=In a window
+Name[de]=Im Fenster
+Exec=aquarium
+
+[Desktop Action cats]
+Name=Cat cinema
+Name[de]=Katzenkino
+Exec=aquarium --fullscreen --cats
