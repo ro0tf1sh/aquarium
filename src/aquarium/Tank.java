@@ -26,31 +26,40 @@ final class Tank {
     Swimmer whale; Cassette cassette;
     double nextVisit = 8;
 
-    private static final Color[] SCHOOL = { new Color(0xffb347), new Color(0xff8c42), new Color(0xffd166) };
-    private static final Color[][] LONER = {
-        { new Color(0xe5446d), new Color(0xa1264a), new Color(0xffc2d1) },
-        { new Color(0x3ddc97), new Color(0x1f8a63), new Color(0xd8fff0) },
-        { new Color(0x7b6cf6), new Color(0x4a3fb0), new Color(0xdcd8ff) },
-        { new Color(0xf7f3e3), new Color(0xd96c3f), new Color(0xffffff) } };
+    private static final Color[] SCHOOL = { new Color(0x3d5a73), new Color(0x4a6470), new Color(0x54606e) };
+    private static final Color[][] LONER = {                      // back, fin, belly
+        { new Color(0x4a3b2a), new Color(0x7a6242), new Color(0xc2a878) },
+        { new Color(0x12393f), new Color(0x2f6f6a), new Color(0x8fc4b5) },
+        { new Color(0x4a1626), new Color(0x7d2f3f), new Color(0xc79490) },
+        { new Color(0x2a3140), new Color(0x566175), new Color(0xb4bdcb) } };
+    private static final Color[] JELLY = { new Color(0x6fe9ff), new Color(0xb79bff), new Color(0xff9ecb) };
+    final List<Jelly> jellies = new ArrayList<>();
 
     Tank(long seed) {
         rnd = new Random(seed);
-        for (int i = 0; i < 42; i++) {
+        for (int i = 0; i < 28; i++) {
             Color c = SCHOOL[rnd.nextInt(SCHOOL.length)];
             Swimmer s = new Swimmer(Swimmer.Kind.FISH, 300 + rnd.nextDouble() * 500, 300 + rnd.nextDouble() * 300, rnd.nextBoolean() ? 60 : -60,
-                    15 + rnd.nextDouble() * 7, 0.3 + rnd.nextDouble() * 0.3, c, mix(c, new Color(0xc44d1e), 0.55), mix(c, Color.WHITE, 0.6));
-            s.minSpeed = 45; s.maxSpeed = 120; school.add(s);
+                    11 + rnd.nextDouble() * 5, 0.3 + rnd.nextDouble() * 0.3, c, mix(c, new Color(0x8fa3b0), 0.5), new Color(0xd3dde2));
+            s.minSpeed = 32; s.maxSpeed = 85; school.add(s);
         }
         for (int i = 0; i < 6; i++) {
             Color[] c = LONER[i % LONER.length];
             Swimmer s = new Swimmer(Swimmer.Kind.FISH, rnd.nextDouble() * W, 250 + rnd.nextDouble() * 450, rnd.nextBoolean() ? 30 : -30,
                     30 + rnd.nextDouble() * 22, i < 3 ? 0.05 + rnd.nextDouble() * 0.2 : 0.6 + rnd.nextDouble() * 0.25, c[0], c[1], c[2]);
-            s.minSpeed = 18; s.maxSpeed = 48; s.wander = rnd.nextDouble() * 6; loners.add(s);
+            s.minSpeed = 14; s.maxSpeed = 32; s.glow = i == 1 || i == 4; s.wander = rnd.nextDouble() * 6; loners.add(s);
         }
+        for (int i = 0; i < 4; i++) jellies.add(newJelly(true));
         for (int i = 0; i < 90; i++) motes.add(new double[] { rnd.nextDouble() * 4000, rnd.nextDouble() * H, 0.8 + rnd.nextDouble() * 2, rnd.nextDouble() * 6, rnd.nextDouble() });
         for (int i = 0; i < 26; i++) weeds.add(new double[] { rnd.nextDouble() * 4000, 120 + rnd.nextDouble() * 260, rnd.nextDouble() * 6, i < 9 ? 0.0 : 0.45 + rnd.nextDouble() * 0.4, rnd.nextInt(3) });
         for (int i = 0; i < 9; i++) rocks.add(new double[] { rnd.nextDouble() * 4000, 160 + rnd.nextDouble() * 260, 90 + rnd.nextDouble() * 200 });
         for (int i = 0; i < 4; i++) vents.add(new double[] { rnd.nextDouble() * 4000, rnd.nextDouble() * 3 });
+    }
+
+    private Jelly newJelly(boolean anywhere) {
+        boolean right = rnd.nextBoolean();
+        double x = anywhere ? rnd.nextDouble() * W : (right ? -150 : W + 150);
+        return new Jelly(x, 200 + rnd.nextDouble() * 450, (right ? 1 : -1) * (5 + rnd.nextDouble() * 6), 28 + rnd.nextDouble() * 30, rnd.nextDouble() * 0.7, rnd.nextDouble() * 6, JELLY[rnd.nextInt(JELLY.length)]);
     }
 
     static Color mix(Color a, Color b, double t) {
@@ -81,7 +90,7 @@ final class Tank {
         if (whale != null) return;
         boolean right = rnd.nextBoolean();
         whale = new Swimmer(Swimmer.Kind.WHALE, right ? -900 : W + 900, 280 + rnd.nextDouble() * 260, right ? 30 : -30, 135, 0.5,
-                new Color(0x2f4b6e), new Color(0x243a57), new Color(0xb9c9d6));
+                new Color(0x16263a), new Color(0x1a2c42), new Color(0x66788a));
         whale.minSpeed = 26; whale.maxSpeed = 34; whale.maxTurn = 0.15; whale.wander = whale.by;
     }
 
@@ -124,6 +133,11 @@ final class Tank {
                 f.reset(dir > 0 ? -out - rnd.nextDouble() * 200 : W + out + rnd.nextDouble() * 200, 220 + rnd.nextDouble() * 480, dir, f.minSpeed + rnd.nextDouble() * (f.maxSpeed - f.minSpeed));
             }
         }
+        for (int i = 0; i < jellies.size(); i++) {
+            Jelly j = jellies.get(i); j.step(dt);
+            if (j.y < 120) j.phase = Math.PI + 0.01;                       // rest and sink when close to the surface
+            if (j.x < -260 || j.x > W + 260 || j.y > H) jellies.set(i, newJelly(false));
+        }
         if (whale != null) {
             whale.step(dt, whale.vx > 0 ? 5 : -5, (whale.wander + Math.sin(t * 0.22) * 55 - whale.by) * 0.25 - whale.vy);
             if (whale.bx < -1400 || whale.bx > W + 1400) whale = null;
@@ -135,7 +149,7 @@ final class Tank {
         }
         for (double[] v : vents) {
             v[1] -= dt;
-            if (v[1] < 0) { v[1] = rnd.nextDouble() < 0.7 ? 0.12 + rnd.nextDouble() * 0.3 : 2 + rnd.nextDouble() * 5;
+            if (v[1] < 0) { v[1] = rnd.nextDouble() < 0.6 ? 0.2 + rnd.nextDouble() * 0.4 : 5 + rnd.nextDouble() * 10;
                 double x = v[0] % (W + 200) - 100; bubbles.add(new double[] { x, bed(x), 2 + rnd.nextDouble() * 5, rnd.nextDouble() * 6 }); }
         }
         for (Iterator<double[]> it = bubbles.iterator(); it.hasNext();) {
@@ -163,25 +177,26 @@ final class Tank {
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         double s = ph / H; W = pw / s; g.scale(s, s);
         double day = daylight(), cam = Math.sin(t * 0.05) * 40;
-        Color top = mix(new Color(0x071c33), new Color(0x3ccfd0), day), deep = mix(new Color(0x01060f), new Color(0x0a3460), day);
+        Color top = mix(new Color(0x04101f), new Color(0x10506a), day), deep = mix(new Color(0x00030a), new Color(0x031628), day);
         Color water = mix(top, deep, 0.55);
-        double dim = (1 - day) * 0.3;
+        double dim = 0.08 + (1 - day) * 0.2;
         g.setPaint(new GradientPaint(0, 0, top, 0, (float) H, deep)); g.fill(new Rectangle2D.Double(0, 0, W, H));
 
         // far rocks
-        g.setColor(mix(mix(new Color(0x0b2038), deep, 0.3), water, 0.55));
+        g.setColor(mix(deep, water, 0.45));
         for (double[] r : rocks) { double x = wrap(r[0] - cam * 0.15); g.fill(new Ellipse2D.Double(x - r[2], H - 60 - r[1], 2 * r[2], 2 * r[1])); }
 
         // light shafts from the surface
         for (int i = 0; i < 7; i++) {
-            double a = (0.05 + 0.04 * Math.sin(t * 0.31 + i * 2.1)) * (0.25 + 0.75 * day);
+            double a = (0.035 + 0.03 * Math.sin(t * 0.31 + i * 2.1)) * (0.3 + 0.7 * day);
             if (a <= 0.005) continue;
             double x0 = (i + 0.5) / 7 * W + Math.sin(t * 0.07 + i * 1.7) * 120, wd = 70 + 40 * Math.sin(t * 0.11 + i), sl = (0.36 + 0.08 * Math.sin(t * 0.05)) * 820;
             Path2D ray = new Path2D.Double(); ray.moveTo(x0, 0); ray.lineTo(x0 + wd, 0); ray.lineTo(x0 + wd + sl + 90, 820); ray.lineTo(x0 + sl - 90, 820); ray.closePath();
-            g.setPaint(new GradientPaint(0, 0, new Color(1f, 1f, 0.92f, (float) a), 0, 820, new Color(1f, 1f, 0.92f, 0f))); g.fill(ray);
+            g.setPaint(new GradientPaint(0, 0, new Color(0.7f, 0.92f, 1f, (float) a), 0, 820, new Color(0.7f, 0.92f, 1f, 0f))); g.fill(ray);
         }
         weeds(g, water, cam, true, dim);
 
+        for (Jelly j : jellies) if (j.z >= 0.35) { g.translate(-cam * (1 - j.z), 0); j.paint(g, water); g.translate(cam * (1 - j.z), 0); }
         List<Swimmer> all = new ArrayList<>(school); all.addAll(loners); if (whale != null) all.add(whale);
         all.sort(Comparator.comparingDouble((Swimmer f) -> -f.z));
         boolean drawn = cassette == null;
@@ -191,19 +206,21 @@ final class Tank {
         }
         if (!drawn) { g.translate(-cam * (1 - Cassette.Z), 0); cassette.paint(g, water, dim); g.translate(cam * (1 - Cassette.Z), 0); }
 
+        for (Jelly j : jellies) if (j.z < 0.35) { g.translate(-cam * (1 - j.z), 0); j.paint(g, water); g.translate(cam * (1 - j.z), 0); }
+
         // seabed
         Path2D sand = new Path2D.Double(); sand.moveTo(-50, H);
         for (double x = -50; x <= W + 50; x += 25) sand.lineTo(x, bed(x + cam));
         sand.lineTo(W + 50, H); sand.closePath();
-        g.setPaint(new GradientPaint(0, (float) (H - 110), mix(mix(new Color(0x2a3340), new Color(0xd9c594), day), water, 0.35), 0, (float) H, mix(new Color(0x10161f), new Color(0x8f7d55), day)));
+        g.setPaint(new GradientPaint(0, (float) (H - 110), mix(mix(new Color(0x0e141c), new Color(0x33444d), day), water, 0.3), 0, (float) H, mix(new Color(0x05080d), new Color(0x121b22), day)));
         g.fill(sand);
         weeds(g, water, cam, false, dim);
 
         g.translate(-cam, 0);
         for (double[] b : bubbles) {
             Ellipse2D e = new Ellipse2D.Double(b[0] - b[2], b[1] - b[2], 2 * b[2], 2 * b[2]);
-            g.setColor(new Color(1f, 1f, 1f, 0.10f)); g.fill(e);
-            g.setStroke(new BasicStroke(1.1f)); g.setColor(new Color(1f, 1f, 1f, 0.55f)); g.draw(e);
+            g.setColor(new Color(1f, 1f, 1f, 0.05f)); g.fill(e);
+            g.setStroke(new BasicStroke(0.7f)); g.setColor(new Color(0.8f, 0.95f, 1f, 0.32f)); g.draw(e);
             g.fill(new Ellipse2D.Double(b[0] - b[2] * 0.5, b[1] - b[2] * 0.55, b[2] * 0.35, b[2] * 0.35));
         }
         g.translate(cam, 0);
@@ -218,23 +235,23 @@ final class Tank {
         Path2D surf = new Path2D.Double(); surf.moveTo(0, 0);
         for (double x = 0; x <= W + 20; x += 20) surf.lineTo(x, 34 + 6 * Math.sin(x * 0.012 + t * 0.8) + 3 * Math.sin(x * 0.031 - t * 1.3));
         surf.lineTo(W + 20, 0); surf.closePath();
-        g.setColor(new Color(1f, 1f, 1f, (float) (0.05 + 0.13 * day))); g.fill(surf);
+        g.setColor(new Color(0.75f, 0.93f, 1f, (float) (0.03 + 0.07 * day))); g.fill(surf);
         g.setComposite(AlphaComposite.SrcOver);
         g.setPaint(new RadialGradientPaint((float) (W / 2), (float) (H * 0.45), (float) (Math.max(W, H) * 0.75), new float[] { 0.55f, 1f },
-                new Color[] { new Color(0, 0, 0, 0), new Color(0, 0, 0, 110) }));
+                new Color[] { new Color(0, 0, 0, 0), new Color(0, 0, 0, 170) }));
         g.fill(new Rectangle2D.Double(0, 0, W, H));
     }
 
     private double wrap(double x) { double span = W + 400; x %= span; if (x < 0) x += span; return x - 200; }
 
     private void weeds(Graphics2D g, Color water, double cam, boolean far, double dim) {
-        Color[] green = { new Color(0x1f9d6b), new Color(0x2f7d4f), new Color(0x62b36f) };
+        Color[] green = { new Color(0x1d4d47), new Color(0x2a6152), new Color(0x16403f) };
         for (double[] w : weeds) {
             if ((w[3] > 0.2) != far) continue;
-            double z = w[3], sc = 1 - 0.45 * z, x = wrap(w[0] - cam * (1 - z)), y = bed(x + cam) + 6, hgt = w[1] * sc;
+            double z = w[3], sc = 1 - 0.45 * z, x = wrap(w[0] - cam * (1 - z)), y = bed(x + cam) + 6, hgt = w[1] * sc * 1.5;
             int n = 9; double[] px = new double[2 * n], py = new double[2 * n]; double cx = x, cy = y, ang = -Math.PI / 2;
             for (int i = 0; i < n; i++) {
-                double f = i / (double) (n - 1), wd = (10 * sc) * (1 - f * 0.85) + 1;
+                double f = i / (double) (n - 1), wd = (4.5 * sc) * (1 - f * 0.85) + 0.6;
                 double nx = -Math.sin(ang), ny = Math.cos(ang);
                 px[i] = cx + nx * wd; py[i] = cy + ny * wd; px[2 * n - 1 - i] = cx - nx * wd; py[2 * n - 1 - i] = cy - ny * wd;
                 ang = -Math.PI / 2 + Math.sin(t * 0.8 + w[2] + i * 0.55) * 0.38 * f + Math.sin(t * 0.23 + w[2]) * 0.12;

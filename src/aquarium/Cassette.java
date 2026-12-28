@@ -16,6 +16,7 @@ final class Cassette {
     final double x0, wobble;
     final double[] tx = new double[34], ty = new double[34];
     boolean landed, done;
+    static boolean pixel;
 
     Cassette(double x, double wobble) {
         this.x0 = this.x = x; this.y = -H; this.wobble = wobble;
@@ -44,7 +45,7 @@ final class Cassette {
     }
 
     void paint(Graphics2D g, Color water, double dim) {
-        double f = Z * 0.65 + dim;
+        double f = Z * 0.65 + dim + 0.1;
         java.awt.Composite old = g.getComposite();
         g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, (float) alpha));
         Path2D tape = new Path2D.Double(); tape.moveTo(tx[0], ty[0]);
@@ -55,6 +56,19 @@ final class Cassette {
 
         AffineTransform at = g.getTransform();
         g.translate(x, y); g.rotate(angle());
+        if (pixel) {
+            // the find from another era keeps a coarse grid of picture elements
+            int iw = 46, ih = (int) Math.round(iw * H / W);
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(iw, ih, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            Graphics2D ig = img.createGraphics(); ig.translate(iw / 2.0, ih / 2.0); ig.scale(iw / (W + 2), iw / (W + 2)); body(ig, water, f); ig.dispose();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g.drawImage(img, new AffineTransform((W + 2) / iw, 0, 0, (W + 2) / iw, -W / 2 - 1, -(W + 2) / iw * ih / 2), null);
+        } else body(g, water, f);
+        g.setTransform(at);
+        g.setComposite(old);
+    }
+
+    private void body(Graphics2D g, Color water, double f) {
         g.setColor(Tank.mix(new Color(0x2b2f36), water, f)); g.fill(new RoundRectangle2D.Double(-W / 2, -H / 2, W, H, 9, 9));
         g.setColor(Tank.mix(new Color(0xefe6cf), water, f)); g.fill(new RoundRectangle2D.Double(-W * 0.44, -H * 0.42, W * 0.88, H * 0.62, 6, 6));
         g.setColor(Tank.mix(new Color(0xe2703a), water, f)); g.fill(new java.awt.geom.Rectangle2D.Double(-W * 0.44, -H * 0.42 + H * 0.12, W * 0.88, H * 0.09));
@@ -74,7 +88,5 @@ final class Cassette {
         g.setColor(Tank.mix(new Color(0x8b9099), water, f));
         for (int sx = -1; sx <= 1; sx += 2) for (int sy = -1; sy <= 1; sy += 2)
             g.fill(new Ellipse2D.Double(sx * W * 0.46 - 1.8, sy * H * 0.43 - 1.8, 3.6, 3.6));
-        g.setTransform(at);
-        g.setComposite(old);
     }
 }

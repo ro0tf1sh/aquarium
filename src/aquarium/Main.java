@@ -16,16 +16,17 @@ import javax.swing.Timer;
 /**
  * Aquarium. Options: --seed N, --hour H (0..24, default: local time), --fullscreen,
  * --snapshot FILE [--at SECONDS] [--size WxH] renders one frame without opening a window.
- * Keys: F fullscreen, W whale, K cassette, Esc or Q quit.
+ * Keys: F fullscreen, P pixel look for the rare finds (also --pixel), W whale, K cassette, Esc or Q quit.
  */
 public final class Main {
     public static void main(String[] a) throws Exception {
-        long seed = System.nanoTime(); double hour = -1, at = 20; boolean full = false; String shot = null; int w = 1600, h = 900; String summon = "";
+        long seed = System.nanoTime(); double hour = -1, at = 20; boolean full = false; String shot = null; int w = 1600, h = 900; String summon = ""; boolean pixel = false;
         for (int i = 0; i < a.length; i++) {
             switch (a[i]) {
                 case "--seed" -> seed = Long.parseLong(a[++i]);
                 case "--hour" -> hour = Double.parseDouble(a[++i]);
                 case "--fullscreen" -> full = true;
+                case "--pixel" -> pixel = true;
                 case "--snapshot" -> shot = a[++i];
                 case "--at" -> at = Double.parseDouble(a[++i]);
                 case "--summon" -> summon = a[++i];
@@ -33,7 +34,7 @@ public final class Main {
                 default -> { System.err.println("unknown option " + a[i]); System.exit(2); }
             }
         }
-        Tank tank = new Tank(seed); tank.hour = hour;
+        Tank tank = new Tank(seed); tank.hour = hour; Cassette.pixel = pixel;
         if (shot != null) {
             tank.W = Tank.H * w / h;
             if (summon.contains("w")) tank.summonWhale();
@@ -59,6 +60,7 @@ public final class Main {
                     switch (e.getKeyCode()) {
                         case KeyEvent.VK_ESCAPE, KeyEvent.VK_Q -> System.exit(0);
                         case KeyEvent.VK_F, KeyEvent.VK_F11 -> dev.setFullScreenWindow(dev.getFullScreenWindow() == f ? null : f);
+                        case KeyEvent.VK_P -> Cassette.pixel = !Cassette.pixel;
                         case KeyEvent.VK_W -> tank.summonWhale();
                         case KeyEvent.VK_K -> tank.summonCassette();
                         default -> { }

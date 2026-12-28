@@ -1,9 +1,14 @@
 package aquarium;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.LinearGradientPaint;
+import java.awt.RadialGradientPaint;
 import java.awt.Graphics2D;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
+import java.awt.geom.Point2D;
 
 /**
  * A fish-like body built from a chain of joints. The head is steered, every
@@ -18,6 +23,7 @@ final class Swimmer {
     final double[] x, y;
     final double size, seg, z;
     final Color body, fin, belly;
+    boolean glow;
     double bx, by, vx, vy, minSpeed, maxSpeed, maxTurn = 3, phase, flip = 1, wander;
 
     Swimmer(Kind kind, double bx, double by, double vx, double size, double z, Color body, Color fin, Color belly) {
@@ -70,8 +76,8 @@ final class Swimmer {
     }
 
     void paint(Graphics2D g, Color water, double dim) {
-        double fade = Math.min(0.9, z * 0.65 + dim), up = flip >= 0 ? 1 : -1, side = Math.abs(flip);
-        Color cBody = Tank.mix(body, water, fade), cFin = Tank.mix(fin, water, fade), cBelly = Tank.mix(belly, water, fade);
+        double fade = Math.min(0.92, z * 0.7 + dim), up = flip >= 0 ? 1 : -1, side = Math.abs(flip);
+        Color cBack = Tank.mix(body, water, fade), cFin = Tank.mix(fin, water, fade), cBelly = Tank.mix(belly, water, fade);
         double[] dx = new double[n], dy = new double[n], nx = new double[n], ny = new double[n], w = new double[n];
         for (int i = 0; i < n; i++) {
             int a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
@@ -81,71 +87,85 @@ final class Swimmer {
             w[i] = width(i / (double) (n - 1));
         }
         int last = n - 1;
+        Color finFill = new Color(cFin.getRed(), cFin.getGreen(), cFin.getBlue(), 150), ray = new Color(cBelly.getRed(), cBelly.getGreen(), cBelly.getBlue(), 55);
+        g.setStroke(new BasicStroke((float) Math.max(0.5, size * 0.035)));
 
-        // tail fin, swaying a little behind the body wave
+        // tail fin: translucent, with fine rays, swaying a little behind the body wave
         double tx = -dx[last], ty = -dy[last];
-        double sway = Math.sin(phase - 1.6) * (kind == Kind.WHALE ? 0.18 : 0.35);
-        double open = kind == Kind.WHALE ? 0.32 : 0.62, len = size * (kind == Kind.WHALE ? 1.5 : 1.7);
+        double sway = Math.sin(phase - 1.6) * (kind == Kind.WHALE ? 0.18 : 0.3);
+        double open = kind == Kind.WHALE ? 0.3 : 0.5, len = size * (kind == Kind.WHALE ? 1.5 : 1.9);
         Path2D tail = new Path2D.Double();
         tail.moveTo(x[last] + nx[last] * w[last], y[last] + ny[last] * w[last]);
         double[] t1 = rot(tx, ty, sway + open), t2 = rot(tx, ty, sway - open), tm = rot(tx, ty, sway);
-        tail.quadTo(x[last] + t1[0] * len * 0.5, y[last] + t1[1] * len * 0.5, x[last] + t1[0] * len, y[last] + t1[1] * len);
-        tail.lineTo(x[last] + tm[0] * len * 0.45, y[last] + tm[1] * len * 0.45);
-        tail.lineTo(x[last] + t2[0] * len, y[last] + t2[1] * len);
-        tail.quadTo(x[last] + t2[0] * len * 0.5, y[last] + t2[1] * len * 0.5, x[last] - nx[last] * w[last], y[last] - ny[last] * w[last]);
+        tail.quadTo(x[last] + t1[0] * len * 0.55, y[last] + t1[1] * len * 0.55, x[last] + t1[0] * len, y[last] + t1[1] * len);
+        tail.quadTo(x[last] + tm[0] * len * 0.55, y[last] + tm[1] * len * 0.55, x[last] + t2[0] * len, y[last] + t2[1] * len);
+        tail.quadTo(x[last] + t2[0] * len * 0.55, y[last] + t2[1] * len * 0.55, x[last] - nx[last] * w[last], y[last] - ny[last] * w[last]);
         tail.closePath();
-        g.setColor(cFin); g.fill(tail);
+        g.setColor(finFill); g.fill(tail);
+        if (kind == Kind.FISH) {
+            g.setColor(ray);
+            for (int k = -2; k <= 2; k++) { double[] r = rot(tx, ty, sway + open * k / 2.4); g.draw(new Line2D.Double(x[last], y[last], x[last] + r[0] * len * 0.8, y[last] + r[1] * len * 0.8)); }
+        }
 
         // dorsal fin on the back
-        int a = kind == Kind.WHALE ? 8 : 2, b = kind == Kind.WHALE ? 10 : 6, m = (a + b) / 2 + 1;
-        double high = (kind == Kind.WHALE ? 1.35 : 1.9) * side;
+        int a = kind == Kind.WHALE ? 9 : 3, b = kind == Kind.WHALE ? 11 : 6, m = (a + b) / 2 + 1;
+        double high = (kind == Kind.WHALE ? 1.3 : 1.6) * side;
         Path2D dorsal = new Path2D.Double();
         dorsal.moveTo(x[a] + nx[a] * w[a] * 0.8, y[a] + ny[a] * w[a] * 0.8);
         dorsal.quadTo(x[m - 1] + nx[m - 1] * w[m - 1] * high, y[m - 1] + ny[m - 1] * w[m - 1] * high,
                       x[m] + nx[m] * w[m] * high, y[m] + ny[m] * w[m] * high);
-        dorsal.lineTo(x[b] + nx[b] * w[b] * 0.8, y[b] + ny[b] * w[b] * 0.8);
+        dorsal.quadTo(x[b] + nx[b] * w[b] * 1.1, y[b] + ny[b] * w[b] * 1.1, x[b] + nx[b] * w[b] * 0.8, y[b] + ny[b] * w[b] * 0.8);
         dorsal.closePath();
-        g.fill(dorsal);
+        g.setColor(finFill); g.fill(dorsal);
 
-        // body outline around the chain
+        // body outline around the chain, shaded from a dark back to a pale belly
         int cnt = 2 * n + 1; double[] px = new double[cnt], py = new double[cnt];
-        px[0] = x[0] + dx[0] * size * 0.55; py[0] = y[0] + dy[0] * size * 0.55;
+        px[0] = x[0] + dx[0] * size * 0.6; py[0] = y[0] + dy[0] * size * 0.6;
         for (int i = 0; i < n; i++) {
             px[1 + i] = x[i] + nx[i] * w[i]; py[1 + i] = y[i] + ny[i] * w[i];
             px[cnt - 1 - i] = x[i] - nx[i] * w[i]; py[cnt - 1 - i] = y[i] - ny[i] * w[i];
         }
-        g.setColor(cBody); g.fill(Tank.smooth(px, py, cnt));
+        Path2D hull = Tank.smooth(px, py, cnt);
+        int c = n / 3; double sw = Math.max(1, w[c]);
+        Color mid = Tank.mix(cBack, cBelly, 0.35), low = Tank.mix(cBack, cBelly, 0.25 + 0.75 * side);
+        g.setPaint(new LinearGradientPaint(new Point2D.Double(x[c] + nx[c] * sw, y[c] + ny[c] * sw), new Point2D.Double(x[c] - nx[c] * sw, y[c] - ny[c] * sw),
+                new float[] { 0f, 0.5f, 1f }, new Color[] { cBack, mid, low }));
+        g.fill(hull);
 
-        // lighter belly, only visible from the side
-        if (side > 0.2) {
-            int k = n - 3; double[] qx = new double[2 * k], qy = new double[2 * k];
-            for (int i = 0; i < k; i++) {
-                int j = i + 1;
-                qx[i] = x[j] - nx[j] * w[j] * 0.97; qy[i] = y[j] - ny[j] * w[j] * 0.97;
-                qx[2 * k - 1 - i] = x[j] - nx[j] * w[j] * (1 - 0.62 * side); qy[2 * k - 1 - i] = y[j] - ny[j] * w[j] * (1 - 0.62 * side);
+        // a soft glint along the flank
+        Path2D glint = new Path2D.Double(); glint.moveTo(x[1] + nx[1] * w[1] * 0.25, y[1] + ny[1] * w[1] * 0.25);
+        for (int i = 2; i < n - 2; i++) glint.lineTo(x[i] + nx[i] * w[i] * 0.25, y[i] + ny[i] * w[i] * 0.25);
+        float sheen = (float) ((0.10 + 0.07 * Math.sin(phase * 0.5)) * side * (1 - fade));
+        g.setStroke(new BasicStroke((float) (size * 0.22), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(1f, 1f, 1f, Math.max(0f, sheen))); g.draw(glint);
+        if (glow) {
+            for (int i = 2; i < n - 2; i++) {
+                double gx = x[i] - nx[i] * w[i] * 0.2, gy = y[i] - ny[i] * w[i] * 0.2, r = size * 0.5;
+                float al = (float) (0.55 + 0.35 * Math.sin(phase * 0.3 + i));
+                g.setPaint(new RadialGradientPaint(new Point2D.Double(gx, gy), (float) r, new float[] { 0f, 0.25f, 1f },
+                        new Color[] { new Color(0.75f, 1f, 0.95f, al), new Color(0.3f, 0.95f, 0.9f, al * 0.5f), new Color(0.2f, 0.9f, 0.9f, 0f) }));
+                g.fill(new Ellipse2D.Double(gx - r, gy - r, 2 * r, 2 * r));
             }
-            g.setColor(cBelly); g.fill(Tank.smooth(qx, qy, 2 * k));
         }
 
         // pectoral fin
         int p = kind == Kind.WHALE ? 4 : 3;
         double wag = 0.5 + 0.25 * Math.sin(phase * 0.5);
         double[] pd = rot(-dx[p], -dy[p], -up * wag);
-        double fl = size * (kind == Kind.WHALE ? 1.2 : 0.9) * side, ox = x[p] - nx[p] * w[p] * 0.45, oy = y[p] - ny[p] * w[p] * 0.45;
+        double fl = size * (kind == Kind.WHALE ? 1.2 : 0.8) * side, ox = x[p] - nx[p] * w[p] * 0.5, oy = y[p] - ny[p] * w[p] * 0.5;
         Path2D pec = new Path2D.Double();
         pec.moveTo(ox + dx[p] * size * 0.25, oy + dy[p] * size * 0.25);
         pec.quadTo(ox + pd[0] * fl * 0.6 - nx[p] * fl * 0.5, oy + pd[1] * fl * 0.6 - ny[p] * fl * 0.5, ox + pd[0] * fl, oy + pd[1] * fl);
         pec.quadTo(ox + pd[0] * fl * 0.4, oy + pd[1] * fl * 0.4, ox - dx[p] * size * 0.2, oy - dy[p] * size * 0.2);
         pec.closePath();
-        g.setColor(cFin); g.fill(pec);
+        g.setColor(finFill); g.fill(pec);
 
         // eye
-        double er = size * (kind == Kind.WHALE ? 0.07 : 0.2);
+        double er = size * (kind == Kind.WHALE ? 0.06 : 0.13);
         int e = kind == Kind.WHALE ? 2 : 1;
-        double ex = x[e] + nx[e] * w[e] * 0.3 * side + dx[e] * size * 0.1, ey = y[e] + ny[e] * w[e] * 0.3 * side + dy[e] * size * 0.1;
-        if (kind == Kind.FISH) { g.setColor(Tank.mix(new Color(0xf4f7f2), water, fade)); g.fill(new Ellipse2D.Double(ex - er, ey - er, 2 * er, 2 * er)); er *= 0.55; }
-        g.setColor(Tank.mix(new Color(0x0c1420), water, fade * 0.6));
-        g.fill(new Ellipse2D.Double(ex - er + dx[e] * er * 0.3, ey - er + dy[e] * er * 0.3, 2 * er, 2 * er));
+        double ex = x[e] + nx[e] * w[e] * 0.25 * side + dx[e] * size * 0.15, ey = y[e] + ny[e] * w[e] * 0.25 * side + dy[e] * size * 0.15;
+        if (kind == Kind.FISH) { g.setColor(Tank.mix(new Color(0xc9b98a), water, fade)); g.fill(new Ellipse2D.Double(ex - er, ey - er, 2 * er, 2 * er)); er *= 0.6; }
+        g.setColor(new Color(0x05080d)); g.fill(new Ellipse2D.Double(ex - er, ey - er, 2 * er, 2 * er));
     }
 
     private static double[] rot(double x, double y, double a) {

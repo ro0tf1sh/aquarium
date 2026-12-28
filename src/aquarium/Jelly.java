@@ -1,0 +1,45 @@
+package aquarium;
+
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RadialGradientPaint;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Path2D;
+import java.awt.geom.Point2D;
+
+/** A softly glowing jellyfish that pulses its way through the dark. */
+final class Jelly {
+    double x, y, vx, r, phase, z; final Color tint;
+
+    Jelly(double x, double y, double vx, double r, double z, double phase, Color tint) { this.x = x; this.y = y; this.vx = vx; this.r = r * (1 - 0.45 * z); this.z = z; this.phase = phase; this.tint = tint; }
+
+    void step(double dt) {
+        phase += dt * 1.1;
+        double push = Math.max(0, Math.sin(phase));
+        y += (7 - 26 * push * push) * dt; x += vx * dt;
+    }
+
+    void paint(Graphics2D g, Color water) {
+        double f = z * 0.5, squeeze = Math.sin(phase), rw = r * (1 - 0.13 * squeeze), rh = r * (0.78 + 0.12 * squeeze);
+        Color c = Tank.mix(tint, water, f);
+        float cr = c.getRed() / 255f, cg = c.getGreen() / 255f, cb = c.getBlue() / 255f, a = (float) (1 - f);
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(x, y), (float) (r * 3.2), new float[] { 0f, 1f }, new Color[] { new Color(cr, cg, cb, 0.22f * a), new Color(cr, cg, cb, 0f) }));
+        g.fill(new Ellipse2D.Double(x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4));
+        g.setStroke(new BasicStroke((float) Math.max(0.6, r * 0.03), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(cr, cg, cb, 0.45f * a));
+        for (int k = 0; k < 9; k++) {
+            double ox = (k - 4) / 4.0 * rw * 0.85, len = r * (2.2 + 1.3 * Math.abs(Math.sin(k * 2.3)));
+            Path2D t = new Path2D.Double(); t.moveTo(x + ox, y);
+            for (int i = 1; i <= 12; i++) { double u = i / 12.0; t.lineTo(x + ox + Math.sin(phase * 1.2 - u * 5 + k) * r * 0.22 * u - vx * u * 1.5, y + u * len); }
+            g.draw(t);
+        }
+        Path2D bell = new Path2D.Double(); bell.moveTo(x - rw, y);
+        bell.curveTo(x - rw, y - rh * 1.35, x + rw, y - rh * 1.35, x + rw, y);
+        for (int i = 0; i < 6; i++) { double x1 = x + rw - (i + 1) * rw / 3.0, xm = x + rw - (i + 0.5) * rw / 3.0; bell.quadTo(xm, y + r * 0.14, x1, y); }
+        bell.closePath();
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(x, y - rh * 0.5), (float) (r * 1.1), new float[] { 0f, 1f }, new Color[] { new Color(1f, 1f, 1f, 0.55f * a), new Color(cr, cg, cb, 0.30f * a) }));
+        g.fill(bell);
+        g.setColor(new Color(1f, 1f, 1f, 0.5f * a)); g.draw(bell);
+    }
+}
