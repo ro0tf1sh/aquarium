@@ -34,12 +34,31 @@ final class Cassette extends Sinker {
     }
 
     @Override void behind(Graphics2D g, Color water, double f) {
-        // the tape is a flat ribbon: it shows its face where it runs sideways and its edge where it turns
-        Path2D tape = new Path2D.Double(); tape.moveTo(tx[0], ty[0]);
-        for (int i = 1; i < tx.length - 1; i++) tape.quadTo(tx[i], ty[i], (tx[i] + tx[i + 1]) / 2, (ty[i] + ty[i + 1]) / 2);
-        g.setStroke(new BasicStroke(5.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.setColor(Tank.mix(new Color(0x4a2e1e), water, f * 0.6)); g.draw(tape);
-        g.setStroke(new BasicStroke(1.4f)); g.setColor(Tank.mix(new Color(0x8a6a50), water, f)); g.draw(tape);
+        // the tape is a flat ribbon that twists as it rises: broad where it shows its face, a hairline where it shows its edge
+        int m = tx.length; double[] hw = new double[m], nx = new double[m], ny = new double[m];
+        for (int i = 0; i < m; i++) {
+            int a = Math.max(0, i - 1), b = Math.min(m - 1, i + 1); double dx = tx[b] - tx[a], dy = ty[b] - ty[a], d = Math.max(1e-9, Math.hypot(dx, dy));
+            nx[i] = -dy / d; ny[i] = dx / d;
+            hw[i] = 0.5 + 3.4 * Math.abs(Math.sin(i * 0.42 - t * 0.5 + wobble));
+        }
+        Path2D[] part = { new Path2D.Double(), new Path2D.Double(), new Path2D.Double() };
+        for (int i = 0; i < m - 1; i++) {
+            Path2D q = part[Math.min(2, (int) ((hw[i] + hw[i + 1]) / 2 / 1.35))];
+            q.moveTo(tx[i] + nx[i] * hw[i], ty[i] + ny[i] * hw[i]); q.lineTo(tx[i + 1] + nx[i + 1] * hw[i + 1], ty[i + 1] + ny[i + 1] * hw[i + 1]);
+            q.lineTo(tx[i + 1] - nx[i + 1] * hw[i + 1], ty[i + 1] - ny[i + 1] * hw[i + 1]); q.lineTo(tx[i] - nx[i] * hw[i], ty[i] - ny[i] * hw[i]); q.closePath();
+        }
+        Color[] tone = { new Color(0x2a1a12), new Color(0x4a2e1e), new Color(0x6e4a32) };
+        for (int k = 0; k < 3; k++) { g.setColor(Tank.mix(tone[k], water, f * 0.6)); g.fill(part[k]); }
+        // a glint runs along one edge where the face is turned to the light
+        Path2D glint = new Path2D.Double(); boolean pen = false;
+        for (int i = 0; i < m; i++) {
+            if (hw[i] < 2.6) { pen = false; continue; }
+            double gx = tx[i] + nx[i] * hw[i] * 0.55, gy = ty[i] + ny[i] * hw[i] * 0.55;
+            if (pen) glint.lineTo(gx, gy); else glint.moveTo(gx, gy);
+            pen = true;
+        }
+        Color shine = Tank.mix(new Color(0xc9a98a), water, f); g.setStroke(new BasicStroke(0.9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(shine.getRed(), shine.getGreen(), shine.getBlue(), 150)); g.draw(glint);
     }
 
     @Override void body(Graphics2D g, Color water, double f) {

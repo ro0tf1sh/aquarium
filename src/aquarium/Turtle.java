@@ -32,16 +32,42 @@ final class Turtle extends Drifter {
         // shell: flat below, domed above
         Path2D belly = new Path2D.Double(); belly.moveTo(-1.05 * s, 0.04 * s); belly.curveTo(-0.7 * s, 0.42 * s, 0.7 * s, 0.42 * s, 1.0 * s, 0.04 * s); belly.closePath();
         g.setColor(under); g.fill(belly);
-        Path2D dome = new Path2D.Double(); dome.moveTo(-1.1 * s, 0.06 * s); dome.curveTo(-0.9 * s, -0.78 * s, 0.75 * s, -0.82 * s, 1.05 * s, 0.06 * s); dome.closePath();
-        g.setColor(shell); g.fill(dome);
-        g.setColor(plate);
-        for (int k = 0; k < 4; k++) {
-            double cx = (-0.68 + k * 0.42) * s, top = -0.34 * s - 0.1 * s * Math.sin(k * 1.1 + 0.6);
-            Path2D p = new Path2D.Double(); p.moveTo(cx - 0.17 * s, -0.08 * s); p.lineTo(cx - 0.12 * s, top); p.lineTo(cx + 0.12 * s, top); p.lineTo(cx + 0.17 * s, -0.08 * s); p.closePath(); g.fill(p);
-        }
+        g.setColor(shell); g.fill(arc(s, 1, 1));
+        // the big plates sit inside a darker rim, as on a real shell
+        g.setColor(plate); g.fill(arc(s, 0.88, 0.8));
+        g.setStroke(new BasicStroke((float) (s * 0.022), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.setColor(mark);
+        Path2D seams = new Path2D.Double();
+        seams.append(arc(s, 0.88, 0.8), false);
+        // seam between the row along the spine and the plates on the flank
+        double[] a0 = on(s, 0.88, 0.42, 0.06), a1 = on(s, 0.88, 0.42, 0.94);
+        seams.moveTo(a0[0], a0[1]);
+        for (int k = 1; k <= 12; k++) { double[] q = on(s, 0.88, 0.42, 0.06 + 0.88 * k / 12.0); seams.lineTo(q[0], q[1]); }
+        // cross seams: short ones on the spine row, long ones down the flank, set off against each other
+        for (int k = 1; k < 5; k++) { double[] u = on(s, 0.88, 0.8, k / 5.0), v = on(s, 0.88, 0.42, k / 5.0); seams.moveTo(u[0], u[1]); seams.lineTo(v[0], v[1]); }
+        for (int k = 0; k < 4; k++) { double tt = (k + 0.5) / 4.0; double[] u = on(s, 0.88, 0.42, 0.06 + 0.88 * tt), v = on(s, 0.88, 0.02, 0.1 + 0.8 * tt); seams.moveTo(u[0], u[1]); seams.lineTo(v[0], v[1]); }
+        // small plates around the rim
+        for (int k = 1; k < 12; k++) { double[] u = on(s, 1, 1, k / 12.0), v = on(s, 0.88, 0.8, k / 12.0); seams.moveTo(u[0], u[1]); seams.lineTo(v[0], v[1]); }
+        g.draw(seams);
+        // light falling on the top of the dome
+        Path2D shine = new Path2D.Double(); double[] h0 = on(s, 0.8, 0.9, 0.3); shine.moveTo(h0[0], h0[1]);
+        for (int k = 1; k <= 8; k++) { double[] q = on(s, 0.8, 0.9, 0.3 + 0.4 * k / 8.0); shine.lineTo(q[0], q[1]); }
+        g.setStroke(new BasicStroke((float) (s * 0.05), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        Color hi = Tank.mix(new Color(0x9aa67e), water, f); g.setColor(new Color(hi.getRed(), hi.getGreen(), hi.getBlue(), 70)); g.draw(shine);
         // near flippers
         g.setColor(skin); g.fill(flipper(0.5 * s, 0.16 * s, 1.6 * s, 1.0 + flap * 0.6)); g.fill(flipper(-0.8 * s, 0.18 * s, 0.65 * s, 2.4 - flap * 0.2));
         g.setTransform(at);
+    }
+
+    /** Point on the dome, shrunk towards the middle of its base: sx sideways, sy in height, t from tail (0) to neck (1). */
+    private static double[] on(double s, double sx, double sy, double t) {
+        double u = 1 - t, x = u * u * u * -1.1 + 3 * u * u * t * -0.9 + 3 * u * t * t * 0.75 + t * t * t * 1.05, y = 3 * u * u * t * -0.84 + 3 * u * t * t * -0.88;
+        return new double[] { (-0.025 + (x + 0.025) * sx) * s, (0.06 + y * sy) * s };
+    }
+
+    private static Path2D arc(double s, double sx, double sy) {
+        Path2D p = new Path2D.Double(); double[] q = on(s, sx, sy, 0); p.moveTo(q[0], q[1]);
+        for (int k = 1; k <= 24; k++) { q = on(s, sx, sy, k / 24.0); p.lineTo(q[0], q[1]); }
+        p.closePath(); return p;
     }
 
     private static Path2D flipper(double ox, double oy, double len, double angle) {
