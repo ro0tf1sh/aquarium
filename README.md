@@ -2,7 +2,8 @@
 
 # Aquarium
 
-A calm aquarium for the desktop. A shoal, a few loners, jellyfish and a crab live in it. Now and then a guest
+A calm aquarium for the desktop. It follows the time of day, and if you let it, it moves with the music the
+computer plays. A shoal, a few loners, jellyfish and a crab live in it. Now and then a guest
 passes through (a whale, a shark, a turtle) or something from another era sinks to the ground (a record, floppy
 disks, a cassette, a television, a tape head, a bottle).
 
@@ -14,12 +15,12 @@ falls back to drawing in software.
 
 ## Install
 
-Version 1.0 comes as a package for Debian 13 (trixie) on x86-64, on the
+Version 1.1 comes as a package for Debian 13 (trixie) on x86-64, on the
 [releases page](https://github.com/ro0tf1sh/aquarium/releases). It installs the Java runtime it needs and puts
 "Aquarium" into the menu of the desktop, with the entries "In a window" and "Cat cinema".
 
 ```sh
-sudo apt install ./aquarium_1.0-1_amd64.deb
+sudo apt install ./aquarium_1.1-1_amd64.deb
 ```
 
 After that `aquarium` starts it from a terminal, with the options below.
@@ -49,6 +50,8 @@ To build it yourself:
 |---|---|
 | `--fullscreen` | start in fullscreen |
 | `--cats` | cat cinema: three bright fish join the others, dart about and flee from the pointer |
+| `--music` | the tank listens to what the computer plays and moves with it, see below |
+| `--day MINUTES` | a whole day passes in this many minutes, starting at the time of `--hour` or at the local time |
 | `--summon name,name` | guests that are there from the start: `whale`, `shark`, `turtle`, `record`, `floppies`, `cassette`, `television`, `tapehead`, `bottle` |
 | `--pace X` | time between guests, 1 = often, 10 = rarely |
 | `--hour H` | time of day in the tank, 0 to 24 (default: local time) |
@@ -64,12 +67,31 @@ To build it yourself:
 |---|---|
 | F or F11 | fullscreen |
 | C | cat cinema on and off |
+| M | music on and off |
 | P | pixel look for the finds |
 | 1 to 9 | call a guest |
 | Space | pause |
 | Esc or Q | quit |
 
 Nothing is computed or drawn while the window is minimised.
+
+## Music
+
+With `--music`, or after the key M, the tank listens to what the computer is playing, whichever program plays
+it. Every beat sends bubbles up and makes the jellyfish pulse and the light flicker, and the louder it gets the
+more the plants sway and the livelier the shoal becomes. When the music stops the tank is as calm as before.
+
+For this the program reads the output of the sound server through `parec` (package `pulseaudio-utils`) or
+`pw-record` (package `pipewire-bin`), whichever is there. The sound is turned into two numbers, how loud it is
+and whether a beat just fell, and thrown away. Nothing is stored and nothing leaves the program. Without
+`--music` and the key M nothing is read at all.
+
+## The day in the tank
+
+The tank keeps the time of the clock. Around noon the light falls deep into the water. While the sun stands
+low, in the morning and in the evening, the water near the surface turns warm. At night it is dark: the
+jellyfish glow brighter, the shoal swims slower and lower, and guests come less often. `--hour` holds one time
+of day, `--day 10` lets a whole day pass in ten minutes.
 
 ## Licence
 

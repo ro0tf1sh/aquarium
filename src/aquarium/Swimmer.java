@@ -77,7 +77,9 @@ final class Swimmer implements Drawable {
             if (d < 1e-9) { dx = -hx; dy = -hy; d = 1; }
             x[i] = x[i - 1] + dx / d * seg; y[i] = y[i - 1] + dy / d * seg;
         }
-        flip += ((hx >= 0 ? 1 : -1) - flip) * Math.min(1, dt * 4);
+        // the belly changes sides just after the fish has stood upright in its turn, quickly, where it shows least;
+        // exactly upright it is left alone, or it would flutter between the sides
+        if (Math.abs(hx) > 0.25) flip += ((hx >= 0 ? 1 : -1) - flip) * Math.min(1, dt * 9);
     }
 
     private double width(double t) {

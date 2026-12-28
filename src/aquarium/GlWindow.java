@@ -38,6 +38,7 @@ final class GlWindow {
                 else if (key == GLFW_KEY_F || key == GLFW_KEY_F11) toggleFullscreen();
                 else if (key == GLFW_KEY_P) Pix.on = !Pix.on;
                 else if (key == GLFW_KEY_C) tank.cats = !tank.cats;
+                else if (key == GLFW_KEY_M) tank.listen(!tank.listening());
                 else if (key == GLFW_KEY_SPACE) paused = !paused;
                 else if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9) tank.summon(Tank.GUESTS[key - GLFW_KEY_1]);
             });

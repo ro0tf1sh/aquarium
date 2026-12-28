@@ -11,7 +11,9 @@ import java.awt.geom.Point2D;
 /** A softly glowing jellyfish that pulses its way through the dark. */
 final class Jelly implements Drawable {
     double x, y, vx, r, phase, z; final Color tint;
-    private java.awt.image.BufferedImage halo; private Color haloColor;
+    /** How strongly it glows: 1 by day, more at night and on a beat of the music. */
+    double glow = 1;
+    private java.awt.image.BufferedImage halo; private Color haloColor; private int haloGlow = -1;
 
     Jelly(double x, double y, double vx, double r, double z, double phase, Color tint) { this.x = x; this.y = y; this.vx = vx; this.r = r * (1 - 0.45 * z); this.z = z; this.phase = phase; this.tint = tint; }
 
@@ -27,18 +29,20 @@ final class Jelly implements Drawable {
         double f = z * 0.5, squeeze = Math.sin(phase), rw = r * (1 - 0.13 * squeeze), rh = r * (0.78 + 0.12 * squeeze);
         Color c = Tank.mix(tint, water, f);
         float cr = c.getRed() / 255f, cg = c.getGreen() / 255f, cb = c.getBlue() / 255f, a = (float) (1 - f);
+        // in steps, so the prepared picture is not made anew in every frame
+        int step = (int) Math.round(Math.max(1, Math.min(2.6, glow)) * 8); float shine = Math.min(0.6f, 0.22f * a * step / 8f);
         if (Tank.direct) {
-            g.setPaint(new RadialGradientPaint(new Point2D.Double(x, y), (float) (r * 3.2), new float[] { 0f, 1f }, new Color[] { new Color(cr, cg, cb, 0.22f * a), new Color(cr, cg, cb, 0f) }));
+            g.setPaint(new RadialGradientPaint(new Point2D.Double(x, y), (float) (r * 3.2), new float[] { 0f, 1f }, new Color[] { new Color(cr, cg, cb, shine), new Color(cr, cg, cb, 0f) }));
             g.fill(new Ellipse2D.Double(x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4));
         } else {
             // the halo is painted once per size and copied from then on
             java.awt.geom.AffineTransform cur = g.getTransform();
             int rad = (int) Math.ceil(r * 3.2 * cur.getScaleX());
-            if (halo == null || halo.getWidth() != 2 * rad || !c.equals(haloColor)) {
-                haloColor = c;
+            if (halo == null || halo.getWidth() != 2 * rad || !c.equals(haloColor) || step != haloGlow) {
+                haloColor = c; haloGlow = step;
                 halo = g.getDeviceConfiguration().createCompatibleImage(2 * rad, 2 * rad, java.awt.Transparency.TRANSLUCENT);
                 Graphics2D h = halo.createGraphics();
-                h.setPaint(new RadialGradientPaint(new Point2D.Double(rad, rad), rad, new float[] { 0f, 1f }, new Color[] { new Color(cr, cg, cb, 0.22f * a), new Color(cr, cg, cb, 0f) }));
+                h.setPaint(new RadialGradientPaint(new Point2D.Double(rad, rad), rad, new float[] { 0f, 1f }, new Color[] { new Color(cr, cg, cb, shine), new Color(cr, cg, cb, 0f) }));
                 h.fill(new Ellipse2D.Double(0, 0, 2 * rad, 2 * rad)); h.dispose();
             }
             Point2D dev = cur.transform(new Point2D.Double(x, y), null);

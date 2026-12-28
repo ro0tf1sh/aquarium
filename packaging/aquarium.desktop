@@ -9,7 +9,7 @@ Icon=aquarium
 Terminal=false
 Categories=Game;Amusement;
 Keywords=fish;tank;screensaver;cat;
-Actions=window;cats;
+Actions=window;cats;music;
 
 [Desktop Action window]
 Name=In a window
@@ -20,3 +20,8 @@ Exec=aquarium
 Name=Cat cinema
 Name[de]=Katzenkino
 Exec=aquarium --fullscreen --cats
+
+[Desktop Action music]
+Name=With music
+Name[de]=Mit Musik
+Exec=aquarium --fullscreen --music

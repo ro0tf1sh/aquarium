@@ -21,11 +21,13 @@ import javax.swing.Timer;
  * --pace X (time between guests, 1 = often, 10 = rarely), --pixel (finds from another era as picture elements).
  * --summon name,name (guests that are there from the start). --snapshot FILE [--at SECONDS] [--size WxH] renders one frame without opening a window.
  *
- * Keys: F fullscreen, P pixel look for the finds, C cat cinema, 1 to 9 call a guest, Space pause, Esc or Q quit.
+ * --music lets the tank listen to what the computer plays and move with it; --day MINUTES lets a whole day pass in that time.
+ *
+ * Keys: F fullscreen, P pixel look for the finds, C cat cinema, M music on and off, 1 to 9 call a guest, Space pause, Esc or Q quit.
  */
 public final class Main {
     public static void main(String[] a) throws Exception {
-        long seed = System.nanoTime(); double hour = -1, at = 20, pace = 1; boolean full = false, software = false, cats = false; String shot = null, summon = ""; int w = 1600, h = 900, fps = 30;
+        long seed = System.nanoTime(); double hour = -1, at = 20, pace = 1, day = 0; boolean full = false, software = false, cats = false, music = false; String shot = null, summon = ""; int w = 1600, h = 900, fps = 30;
         for (int i = 0; i < a.length; i++) {
             switch (a[i]) {
                 case "--seed" -> seed = Long.parseLong(a[++i]);
@@ -33,6 +35,8 @@ public final class Main {
                 case "--fullscreen" -> full = true;
                 case "--software" -> software = true;
                 case "--cats" -> cats = true;
+                case "--music" -> music = true;
+                case "--day" -> day = Math.max(0, Double.parseDouble(a[++i])) * 60;
                 case "--pixel" -> Pix.on = true;
                 case "--fps" -> fps = Math.max(5, Math.min(120, Integer.parseInt(a[++i])));
                 case "--pace" -> pace = Math.max(0.2, Double.parseDouble(a[++i]));
@@ -43,7 +47,7 @@ public final class Main {
                 default -> { System.err.println("unknown option " + a[i]); System.exit(2); }
             }
         }
-        Tank tank = new Tank(seed); tank.hour = hour; tank.pace = pace; tank.cats = cats;
+        Tank tank = new Tank(seed); tank.hour = hour; tank.pace = pace; tank.cats = cats; tank.dayLength = day;
         tank.W = Tank.H * w / h;
         for (String name : summon.split(",")) if (!name.isEmpty() && !tank.summon(name)) { System.err.println("unknown guest " + name); System.exit(2); }
         if (shot != null) {
@@ -53,6 +57,7 @@ public final class Main {
             javax.imageio.ImageIO.write(img, "png", new File(shot));
             return;
         }
+        if (music) tank.listen(true);
         if (!software) {
             try { Tank.direct = true; new GlWindow().run(tank, w, h, full, fps); return; }
             catch (Throwable e) { Tank.direct = false; System.err.println("graphics card not usable (" + e + "), drawing in software instead"); }
@@ -79,6 +84,7 @@ public final class Main {
                     else if (k == KeyEvent.VK_F || k == KeyEvent.VK_F11) dev.setFullScreenWindow(dev.getFullScreenWindow() == f ? null : f);
                     else if (k == KeyEvent.VK_P) Pix.on = !Pix.on;
                     else if (k == KeyEvent.VK_C) tank.cats = !tank.cats;
+                    else if (k == KeyEvent.VK_M) tank.listen(!tank.listening());
                     else if (k == KeyEvent.VK_SPACE) paused[0] = !paused[0];
                     else if (k >= KeyEvent.VK_1 && k <= KeyEvent.VK_9) tank.summon(Tank.GUESTS[k - KeyEvent.VK_1]);
                 }
