@@ -1,5 +1,6 @@
 package aquarium;
 
+import java.awt.Frame;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GraphicsDevice;
@@ -14,19 +15,25 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 /**
- * Aquarium. Options: --seed N, --hour H (0..24, default: local time), --fullscreen,
- * --snapshot FILE [--at SECONDS] [--size WxH] renders one frame without opening a window.
- * Keys: F fullscreen, P pixel look for the rare finds (also --pixel), W whale, K cassette, Esc or Q quit.
+ * Aquarium.
+ *
+ * Options: --seed N, --hour H (0..24, default: local time), --fullscreen, --fps N (default 30),
+ * --pace X (time between guests, 1 = often, 10 = rarely), --pixel (finds from another era as picture elements).
+ * --snapshot FILE [--at SECONDS] [--size WxH] [--summon name,name] renders one frame without opening a window.
+ *
+ * Keys: F fullscreen, P pixel look for the finds, 1 to 9 call a guest, Space pause, Esc or Q quit.
  */
 public final class Main {
     public static void main(String[] a) throws Exception {
-        long seed = System.nanoTime(); double hour = -1, at = 20; boolean full = false; String shot = null; int w = 1600, h = 900; String summon = ""; boolean pixel = false;
+        long seed = System.nanoTime(); double hour = -1, at = 20, pace = 1; boolean full = false; String shot = null, summon = ""; int w = 1600, h = 900, fps = 30;
         for (int i = 0; i < a.length; i++) {
             switch (a[i]) {
                 case "--seed" -> seed = Long.parseLong(a[++i]);
                 case "--hour" -> hour = Double.parseDouble(a[++i]);
                 case "--fullscreen" -> full = true;
-                case "--pixel" -> pixel = true;
+                case "--pixel" -> Pix.on = true;
+                case "--fps" -> fps = Math.max(5, Math.min(120, Integer.parseInt(a[++i])));
+                case "--pace" -> pace = Math.max(0.2, Double.parseDouble(a[++i]));
                 case "--snapshot" -> shot = a[++i];
                 case "--at" -> at = Double.parseDouble(a[++i]);
                 case "--summon" -> summon = a[++i];
@@ -34,22 +41,22 @@ public final class Main {
                 default -> { System.err.println("unknown option " + a[i]); System.exit(2); }
             }
         }
-        Tank tank = new Tank(seed); tank.hour = hour; Cassette.pixel = pixel;
+        Tank tank = new Tank(seed); tank.hour = hour; tank.pace = pace;
         if (shot != null) {
             tank.W = Tank.H * w / h;
-            if (summon.contains("w")) tank.summonWhale();
-            if (summon.contains("k")) tank.summonCassette();
+            for (String name : summon.split(",")) if (!name.isEmpty() && !tank.summon(name)) { System.err.println("unknown guest " + name); System.exit(2); }
             for (double t = 0; t < at; t += 1 / 60.0) tank.step(1 / 60.0);
             BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
             Graphics2D g = img.createGraphics(); tank.paint(g, w, h); g.dispose();
             javax.imageio.ImageIO.write(img, "png", new File(shot));
             return;
         }
-        boolean startFull = full; int fw = w, fh = h;
+        boolean startFull = full; int fw = w, fh = h, delay = 1000 / fps;
         SwingUtilities.invokeLater(() -> {
             JFrame f = new JFrame("Aquarium");
-            long[] last = { System.nanoTime() };
+            long[] last = { System.nanoTime() }; boolean[] paused = { false };
             JPanel p = new JPanel() {
+                // the panel is painted in device pixels, so the picture is as sharp as the screen allows
                 @Override protected void paintComponent(Graphics g) { tank.paint((Graphics2D) g, getWidth(), getHeight()); }
             };
             p.setDoubleBuffered(true); p.setPreferredSize(new java.awt.Dimension(fw, fh));
@@ -57,20 +64,20 @@ public final class Main {
             GraphicsDevice dev = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
             f.addKeyListener(new KeyAdapter() {
                 @Override public void keyPressed(KeyEvent e) {
-                    switch (e.getKeyCode()) {
-                        case KeyEvent.VK_ESCAPE, KeyEvent.VK_Q -> System.exit(0);
-                        case KeyEvent.VK_F, KeyEvent.VK_F11 -> dev.setFullScreenWindow(dev.getFullScreenWindow() == f ? null : f);
-                        case KeyEvent.VK_P -> Cassette.pixel = !Cassette.pixel;
-                        case KeyEvent.VK_W -> tank.summonWhale();
-                        case KeyEvent.VK_K -> tank.summonCassette();
-                        default -> { }
-                    }
+                    int k = e.getKeyCode();
+                    if (k == KeyEvent.VK_ESCAPE || k == KeyEvent.VK_Q) System.exit(0);
+                    else if (k == KeyEvent.VK_F || k == KeyEvent.VK_F11) dev.setFullScreenWindow(dev.getFullScreenWindow() == f ? null : f);
+                    else if (k == KeyEvent.VK_P) Pix.on = !Pix.on;
+                    else if (k == KeyEvent.VK_SPACE) paused[0] = !paused[0];
+                    else if (k >= KeyEvent.VK_1 && k <= KeyEvent.VK_9) tank.summon(Tank.GUESTS[k - KeyEvent.VK_1]);
                 }
             });
             f.setVisible(true);
             if (startFull) dev.setFullScreenWindow(f);
-            new Timer(15, e -> {
-                long now = System.nanoTime(); double dt = Math.min(0.05, (now - last[0]) / 1e9); last[0] = now;
+            new Timer(delay, e -> {
+                long now = System.nanoTime(); double dt = Math.min(0.1, (now - last[0]) / 1e9); last[0] = now;
+                // nothing is computed or drawn while nobody can see it
+                if (paused[0] || !f.isShowing() || (f.getExtendedState() & Frame.ICONIFIED) != 0) return;
                 tank.W = Tank.H * Math.max(1, p.getWidth()) / Math.max(1, p.getHeight());
                 tank.step(dt); p.repaint();
             }).start();

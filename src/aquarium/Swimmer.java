@@ -15,7 +15,7 @@ import java.awt.geom.Point2D;
  * other joint follows its predecessor at a fixed distance, and the outline is
  * drawn around the chain. Bending in turns comes for free.
  */
-final class Swimmer {
+final class Swimmer implements Drawable {
     enum Kind { FISH, WHALE }
 
     final Kind kind;
@@ -85,7 +85,9 @@ final class Swimmer {
         return size * (tail + (1 - tail) * Math.sin(Math.PI * Math.pow((kind == Kind.WHALE ? 0.08 : 0.07) + 0.92 * t, e)));
     }
 
-    void paint(Graphics2D g, Color water, double dim) {
+    @Override public double z() { return z; }
+
+    @Override public void paint(Graphics2D g, Color water, double dim) {
         if (kind == Kind.FISH) paintFish(g, water, dim); else paintWhale(g, water, dim);
     }
 
@@ -152,7 +154,7 @@ final class Swimmer {
         for (int i = 2; i < n - 2; i++) glint.lineTo(x[i] + nx[i] * w[i] * 0.25, y[i] + ny[i] * w[i] * 0.25);
         float sheen = (float) ((0.10 + 0.07 * Math.sin(phase * 0.5)) * side * (1 - fade));
         g.setStroke(new BasicStroke((float) (size * 0.22), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.setColor(new Color(1f, 1f, 1f, Math.max(0f, sheen))); g.draw(glint);
+        if (kind != Kind.WHALE) { g.setColor(new Color(1f, 1f, 1f, Math.max(0f, sheen))); g.draw(glint); }
         if (glow) {
             for (int i = 2; i < n - 2; i++) {
                 double gx = x[i] - nx[i] * w[i] * 0.2, gy = y[i] - ny[i] * w[i] * 0.2, r = size * 0.5;
@@ -167,7 +169,7 @@ final class Swimmer {
         int p = kind == Kind.WHALE ? 4 : 3;
         double wag = 0.5 + 0.25 * Math.sin(phase * 0.5);
         double[] pd = rot(-dx[p], -dy[p], -up * wag);
-        double fl = size * (kind == Kind.WHALE ? 1.2 : 0.8) * side, ox = x[p] - nx[p] * w[p] * 0.5, oy = y[p] - ny[p] * w[p] * 0.5;
+        double fl = size * (kind == Kind.WHALE ? 2.1 : 0.8) * side, ox = x[p] - nx[p] * w[p] * 0.5, oy = y[p] - ny[p] * w[p] * 0.5;
         Path2D pec = new Path2D.Double();
         pec.moveTo(ox + dx[p] * size * 0.25, oy + dy[p] * size * 0.25);
         pec.quadTo(ox + pd[0] * fl * 0.6 - nx[p] * fl * 0.5, oy + pd[1] * fl * 0.6 - ny[p] * fl * 0.5, ox + pd[0] * fl, oy + pd[1] * fl);
@@ -249,12 +251,13 @@ final class Swimmer {
             double ex = x[a] - x[b], ey = y[a] - y[b], d = Math.hypot(ex, ey);
             fdx[i] = ex / d; fdy[i] = ey / d; fnx[i] = fdy[i] * up; fny[i] = -fdx[i] * up;
         }
-        Color finFill = new Color(cFin.getRed(), cFin.getGreen(), cFin.getBlue(), 165), ray = new Color(cBelly.getRed(), cBelly.getGreen(), cBelly.getBlue(), fine ? 60 : 0);
+        boolean shark = sp.pattern() == Species.SHARK;
+        Color finFill = new Color(cFin.getRed(), cFin.getGreen(), cFin.getBlue(), shark ? 255 : 165), ray = new Color(cBelly.getRed(), cBelly.getGreen(), cBelly.getBlue(), fine && !shark ? 60 : 0);
         g.setStroke(new BasicStroke((float) Math.max(0.4, size * 0.028)));
 
         // tail fin: forked, its beat towards the viewer shows as a change of length
         double beat = 0.62 + 0.38 * Math.abs(Math.cos(phase)), tl = sp.tailLen() * size * beat, spread = sp.tailSpread() * size;
-        double[] root = pt(1, 0, 0), ru = pt(1, 0.9, 0), rl = pt(1, -0.9, 0), tu = pt(1 + tl / (seg * (n - 1)), 0, spread), tlo = pt(1 + tl / (seg * (n - 1)), 0, -spread),
+        double[] root = pt(1, 0, 0), ru = pt(1, 0.9, 0), rl = pt(1, -0.9, 0), tu = pt(1 + tl * sp.upper() / (seg * (n - 1)), 0, spread * sp.upper()), tlo = pt(1 + tl / (seg * (n - 1)), 0, -spread),
                  notch = pt(1 + tl * (1 - sp.fork()) / (seg * (n - 1)), 0, 0);
         Path2D tail = new Path2D.Double(); tail.moveTo(ru[0], ru[1]);
         tail.quadTo((ru[0] + tu[0]) / 2 + (tu[0] - root[0]) * 0.02, (ru[1] + tu[1]) / 2 + (tu[1] - notch[1]) * 0.12, tu[0], tu[1]);
@@ -269,7 +272,7 @@ final class Swimmer {
         }
 
         // fins along the back and the belly
-        edgeFin(g, sp.d1a(), sp.d1b(), 1, sp.d1h(), 0.3, 0.5, fine ? 8 : 3, finFill, ray);
+        edgeFin(g, sp.d1a(), sp.d1b(), 1, sp.d1h(), shark ? 0.55 : 0.3, shark ? 1.1 : 0.5, fine ? 8 : 3, finFill, ray);
         edgeFin(g, sp.d2a(), sp.d2b(), 1, sp.d2h(), 0.25, 0.9, fine ? 6 : 3, finFill, ray);
         edgeFin(g, sp.ana(), sp.anb(), -1, sp.anh(), 0.25, 0.9, fine ? 6 : 3, finFill, ray);
         if (fine) pairedFin(g, sp.pelT(), -0.85, sp.pelL(), 1.0 + 0.1 * Math.sin(phase * 0.4), finFill, ray);
@@ -321,11 +324,18 @@ final class Swimmer {
 
             // gill cover and mouth
             g.setStroke(new BasicStroke((float) Math.max(0.6, size * 0.035), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            double[] o0 = pt(sp.head() - 0.03, 0.72, 0), o1 = pt(sp.head() + 0.05, -0.05, 0), o2 = pt(sp.head() - 0.02, -0.8, 0);
-            Path2D gill = new Path2D.Double(); gill.moveTo(o0[0], o0[1]); gill.quadTo(o1[0], o1[1], o2[0], o2[1]);
-            g.setColor(new Color(dark.getRed(), dark.getGreen(), dark.getBlue(), 85)); g.draw(gill);
-            double[] m0 = pt(-0.03, -0.22, 0), m1 = pt(sp.head() * 0.3, -0.42, 0);
-            g.draw(new Line2D.Double(m0[0], m0[1], m1[0], m1[1]));
+            g.setColor(new Color(dark.getRed(), dark.getGreen(), dark.getBlue(), 85));
+            if (sp.pattern() == Species.SHARK) {
+                for (int k = 0; k < 5; k++) { double[] s0 = pt(sp.head() - 0.045 + k * 0.022, 0.1, 0), s1 = pt(sp.head() - 0.04 + k * 0.022, -0.5, 0); g.draw(new Line2D.Double(s0[0], s0[1], s1[0], s1[1])); }
+                double[] m0 = pt(0.035, -0.82, 0), m1 = pt(sp.head() * 0.55, -0.6, 0);
+                g.draw(new Line2D.Double(m0[0], m0[1], m1[0], m1[1]));
+            } else {
+                double[] o0 = pt(sp.head() - 0.03, 0.72, 0), o1 = pt(sp.head() + 0.05, -0.05, 0), o2 = pt(sp.head() - 0.02, -0.8, 0);
+                Path2D gill = new Path2D.Double(); gill.moveTo(o0[0], o0[1]); gill.quadTo(o1[0], o1[1], o2[0], o2[1]);
+                g.draw(gill);
+                double[] m0 = pt(-0.03, -0.22, 0), m1 = pt(sp.head() * 0.3, -0.42, 0);
+                g.draw(new Line2D.Double(m0[0], m0[1], m1[0], m1[1]));
+            }
             g.setStroke(new BasicStroke((float) Math.max(0.4, size * 0.028)));
             pairedFin(g, sp.head() + 0.03, -0.25, sp.pecL(), 0.55 + 0.25 * Math.sin(phase * 0.7), new Color(cFin.getRed(), cFin.getGreen(), cFin.getBlue(), 120), ray);
         }
@@ -341,7 +351,7 @@ final class Swimmer {
 
         // eye: a metallic iris with a large dark pupil, no white
         double[] e = pt(sp.head() * 0.42, 0.34 * fside, 0); double er = size * sp.eye();
-        if (fine) {
+        if (fine && sp.pattern() != Species.SHARK) {
             Color iris = Tank.mix(Tank.mix(new Color(0xb9a36a), belly, 0.45), water, Math.min(0.95, fade + 0.15));
             g.setColor(dark); g.fill(new Ellipse2D.Double(e[0] - er * 1.12, e[1] - er * 1.12, 2.24 * er, 2.24 * er));
             g.setColor(iris); g.fill(new Ellipse2D.Double(e[0] - er, e[1] - er, 2 * er, 2 * er));

@@ -9,7 +9,7 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 
 /** A softly glowing jellyfish that pulses its way through the dark. */
-final class Jelly {
+final class Jelly implements Drawable {
     double x, y, vx, r, phase, z; final Color tint;
 
     Jelly(double x, double y, double vx, double r, double z, double phase, Color tint) { this.x = x; this.y = y; this.vx = vx; this.r = r * (1 - 0.45 * z); this.z = z; this.phase = phase; this.tint = tint; }
@@ -20,7 +20,9 @@ final class Jelly {
         y += (7 - 26 * push * push) * dt; x += vx * dt;
     }
 
-    void paint(Graphics2D g, Color water) {
+    @Override public double z() { return z; }
+
+    @Override public void paint(Graphics2D g, Color water, double dim) {
         double f = z * 0.5, squeeze = Math.sin(phase), rw = r * (1 - 0.13 * squeeze), rh = r * (0.78 + 0.12 * squeeze);
         Color c = Tank.mix(tint, water, f);
         float cr = c.getRed() / 255f, cg = c.getGreen() / 255f, cb = c.getBlue() / 255f, a = (float) (1 - f);
