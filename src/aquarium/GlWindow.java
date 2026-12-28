@@ -43,7 +43,7 @@ final class GlWindow {
             if (startFull) toggleFullscreen();
             boolean debug = System.getenv("AQUARIUM_DEBUG") != null; int frames = 0; double mark = glfwGetTime(), work = 0, wPaint = 0, wSend = 0;
             if (debug) System.err.println("renderer: " + glGetString(GL_RENDERER) + " | " + glGetString(GL_VERSION));
-            String shot = System.getenv("AQUARIUM_DEBUG_SHOT"); double start = glfwGetTime();
+            String shot = System.getenv("AQUARIUM_DEBUG_SHOT"); int drawn = 0;
             GlPen pen = new GlPen(vg);
             int[] ww = new int[1], wh = new int[1], fw = new int[1], fh = new int[1];
             double last = glfwGetTime();
@@ -61,7 +61,7 @@ final class GlWindow {
                 nvgBeginFrame(vg, ww[0], wh[0], fw[0] / (float) ww[0]);        // drawn at the full resolution of the screen
                 double t1 = glfwGetTime(); pen.begin(); tank.paint(pen, ww[0], wh[0]); double t2 = glfwGetTime();
                 nvgEndFrame(vg); pen.end();
-                if (shot != null && now - start > 25) { save(shot, fw[0], fh[0]); shot = null; }
+                if (shot != null && ++drawn > 600) { save(shot, fw[0], fh[0]); shot = null; }
                 work += glfwGetTime() - now; wPaint += t2 - t1; wSend += glfwGetTime() - t2;
                 glfwSwapBuffers(window);
                 // keep the pace ourselves as well: not every window system holds the frame back

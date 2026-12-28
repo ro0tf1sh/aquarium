@@ -228,17 +228,16 @@ final class Tank {
             blit(g, at0, backdrop, 0, 0);
         }
 
-        // light shafts from the surface, fading with depth in three steps
-        for (int i = 0; i < 7; i++) {
-            double a = (0.035 + 0.03 * Math.sin(t * 0.31 + i * 2.1)) * (0.3 + 0.7 * day);
-            if (a <= 0.005) continue;
-            double x0 = (i + 0.5) / 7 * W + Math.sin(t * 0.07 + i * 1.7) * 120, wd = 70 + 40 * Math.sin(t * 0.11 + i), slope = 0.36 + 0.08 * Math.sin(t * 0.05);
-            g.setColor(new Color(0.7f, 0.92f, 1f, (float) (a / 3)));
-            for (int k = 1; k <= 3; k++) {
-                double len = 820 * k / 3.0, sl = slope * len, spread = 90 * k / 3.0;
-                Path2D ray = new Path2D.Double(); ray.moveTo(x0, 0); ray.lineTo(x0 + wd, 0); ray.lineTo(x0 + wd + sl + spread, len); ray.lineTo(x0 + sl - spread, len); ray.closePath();
-                g.fill(ray);
-            }
+        // light from the surface: wide, soft and slow. Each shaft is one long glow that is brightest
+        // at the surface and thins out downwards and sideways, so it has no edge at all.
+        for (int i = 0; i < 5; i++) {
+            double a = (0.11 + 0.02 * Math.sin(t * 0.045 + i * 2.1)) * (0.25 + 0.75 * day);
+            double mid = (i + 0.5) / 5 * W + Math.sin(t * 0.018 + i * 1.7) * 90, wd = 150 + 30 * Math.sin(t * 0.023 + i);
+            java.awt.geom.AffineTransform keep = g.getTransform();
+            g.translate(mid, -40); g.rotate(-0.33); g.scale(wd, 860);
+            g.setPaint(new RadialGradientPaint(0f, 0f, 1f, new float[] { 0f, 1f }, new Color[] { new Color(0.7f, 0.92f, 1f, (float) a), new Color(0.7f, 0.92f, 1f, 0f) }));
+            g.fill(new Ellipse2D.Double(-1, -1, 2, 2));
+            g.setTransform(keep);
         }
         weeds(g, water, cam, true, dim);
 

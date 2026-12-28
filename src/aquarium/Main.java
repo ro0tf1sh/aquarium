@@ -19,7 +19,7 @@ import javax.swing.Timer;
  *
  * Options: --software (let the processor draw instead of the graphics card), --seed N, --hour H (0..24, default: local time), --fullscreen, --fps N (default 30),
  * --pace X (time between guests, 1 = often, 10 = rarely), --pixel (finds from another era as picture elements).
- * --snapshot FILE [--at SECONDS] [--size WxH] [--summon name,name] renders one frame without opening a window.
+ * --summon name,name (guests that are there from the start). --snapshot FILE [--at SECONDS] [--size WxH] renders one frame without opening a window.
  *
  * Keys: F fullscreen, P pixel look for the finds, 1 to 9 call a guest, Space pause, Esc or Q quit.
  */
@@ -43,9 +43,9 @@ public final class Main {
             }
         }
         Tank tank = new Tank(seed); tank.hour = hour; tank.pace = pace;
+        tank.W = Tank.H * w / h;
+        for (String name : summon.split(",")) if (!name.isEmpty() && !tank.summon(name)) { System.err.println("unknown guest " + name); System.exit(2); }
         if (shot != null) {
-            tank.W = Tank.H * w / h;
-            for (String name : summon.split(",")) if (!name.isEmpty() && !tank.summon(name)) { System.err.println("unknown guest " + name); System.exit(2); }
             for (double t = 0; t < at; t += 1 / 60.0) tank.step(1 / 60.0);
             BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
             Graphics2D g = img.createGraphics(); tank.paint(g, w, h); g.dispose();
