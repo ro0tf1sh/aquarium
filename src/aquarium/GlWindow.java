@@ -61,7 +61,7 @@ final class GlWindow {
                 nvgBeginFrame(vg, ww[0], wh[0], fw[0] / (float) ww[0]);        // drawn at the full resolution of the screen
                 double t1 = glfwGetTime(); pen.begin(); tank.paint(pen, ww[0], wh[0]); double t2 = glfwGetTime();
                 nvgEndFrame(vg); pen.end();
-                if (shot != null && ++drawn > 600) { save(shot, fw[0], fh[0]); shot = null; }
+                if (shot != null && ++drawn > Integer.getInteger("aquarium.debugFrames", 600)) { save(shot, fw[0], fh[0]); shot = null; }
                 work += glfwGetTime() - now; wPaint += t2 - t1; wSend += glfwGetTime() - t2;
                 glfwSwapBuffers(window);
                 // keep the pace ourselves as well: not every window system holds the frame back

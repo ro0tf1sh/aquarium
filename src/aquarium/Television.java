@@ -21,10 +21,23 @@ final class Television extends Sinker {
 
     Television(double x, double wobble, long page) { super(x, wobble, 190, 150, 45, 52); this.page = page; }
 
-    private double power() { return landed ? Math.max(0, Math.min(1, (stay - 4 - rest) / 1.5)) * Math.min(1, rest / 1.2) : 0; }
+    /** Brightness of the tube: it comes on after landing, glows calmly for a while, stutters three times and then stays dark for good. */
+    private double power() {
+        if (!landed) return 0;
+        double r = rest;
+        if (r < 1.2) return r / 1.2;
+        if (r < 11) return 1;
+        if (r < 11.5) return 0.15;
+        if (r < 12.4) return 0.9;
+        if (r < 12.8) return 0;
+        if (r < 13.2) return 0.6;
+        if (r < 14.0) return 0;
+        if (r < 14.15) return 0.35;
+        return 0;
+    }
 
     @Override void behind(Graphics2D g, Color water, double f) {
-        double p = power() * (0.85 + 0.15 * Math.sin(t * 23));
+        double p = power() * (0.94 + 0.06 * Math.sin(t * 1.3));
         if (p <= 0) return;
         float r = (float) (w * 2.4);
         g.setPaint(new RadialGradientPaint(new Point2D.Double(x, y), r, new float[] { 0f, 1f }, new Color[] { new Color(0.35f, 0.9f, 1f, (float) (0.22 * p)), new Color(0.35f, 0.9f, 1f, 0f) }));
@@ -43,7 +56,7 @@ final class Television extends Sinker {
             java.util.Random r = new java.util.Random(page + (long) (t / 7));
             int cols = 20, rows = 11; double cw = sw * 0.9 / cols, ch = sh * 0.86 / rows, ox = sx + sw * 0.05, oy = sy + sh * 0.07;
             Composite old = g.getComposite();
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) (p * (0.8 + 0.2 * Math.sin(t * 31)))));
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) (p * 0.95)));
             for (int row = 0; row < rows; row++) {
                 Color c = row == 0 ? INK[4] : INK[r.nextInt(INK.length)];
                 int start = row == 0 ? 0 : r.nextInt(4), len = row == 0 ? cols : 5 + r.nextInt(cols - 6 - start);
