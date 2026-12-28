@@ -17,6 +17,8 @@ final class GlWindow {
 
     /** Runs until the window is closed. Throws if the card cannot be used, so the caller can fall back. */
     void run(Tank tank, int w, int h, boolean startFull, int fps) {
+        // ask the desktop itself for the title bar; the helper library for drawing one fails to start from Java
+        glfwInitHint(GLFW_WAYLAND_LIBDECOR, GLFW_WAYLAND_DISABLE_LIBDECOR);
         if (!glfwInit()) throw new IllegalStateException("window system not available");
         try {
             glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 2);
