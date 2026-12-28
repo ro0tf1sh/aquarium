@@ -1,0 +1,13 @@
+Aquarium
+Copyright (c) 2026 ro0tf1sh
+
+All source code in this repository was written for this project.
+
+This repository contains no third-party code. At build time, fetch-libs.sh downloads
+LWJGL 3.4.3 (Lightweight Java Game Library, https://www.lwjgl.org) from Maven Central
+into lib/, which is not checked in. LWJGL is licensed under the BSD 3-Clause licence:
+https://github.com/LWJGL/lwjgl3/blob/3.4.3/LICENSE.md
+
+The LWJGL packages used here (lwjgl, lwjgl-glfw, lwjgl-opengl, lwjgl-nanovg and their
+Linux natives) include third-party libraries that carry licences of their own. Anyone who
+redistributes the downloaded files has to follow the terms listed by the LWJGL project.
