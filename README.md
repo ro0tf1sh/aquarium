@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/aquarium.png" alt="The tank by day: a shoal, loners, jellyfish, a crab and a cassette on the ground" width="100%"></p>
+<p align="center"><img src="docs/aquarium.png" alt="The tank by day: a shoal, loners, jellyfish, a crab and a cassette on the ground with its tape drifting up" width="100%"></p>
 
 # Aquarium
 
@@ -10,14 +10,14 @@ disks, a cassette, a television, a tape head, a bottle).
 The graphics card draws the picture, so the processor stays nearly idle. If the card cannot be used, the program
 falls back to drawing in software.
 
-<p align="center"><img src="docs/cats.png" alt="Cat cinema: three bright yellow fish among the others" width="100%"></p>
-<p align="center"><img src="docs/night.png" alt="The tank at night with a television on the ground" width="100%"></p>
+<p align="center"><img src="docs/cats.png" alt="Cat cinema: three bright yellow fish among the others, a television on the ground" width="100%"></p>
+<p align="center"><img src="docs/night.png" alt="The tank at night: glowing jellyfish, the shoal low in the water, a television on the ground" width="100%"></p>
 
 ## Install
 
 Version 1.1.1 comes as a package for Debian 13 (trixie) on x86-64, on the
 [releases page](https://github.com/ro0tf1sh/aquarium/releases). It installs the Java runtime it needs and puts
-"Aquarium" into the menu of the desktop, with the entries "In a window" and "Cat cinema".
+"Aquarium" into the menu of the desktop, with the entries "In a window", "Cat cinema" and "With music".
 
 ```sh
 sudo apt install ./aquarium_1.1.1-1_amd64.deb
@@ -43,6 +43,21 @@ To build it yourself:
 ```
 
 `packaging/build-deb.sh` builds the package for Debian from that.
+
+## First steps
+
+1. **Start it.** Choose "Aquarium" in the menu of the desktop, or type `aquarium --fullscreen` in a terminal.
+   The tank fills the screen. `F` switches between fullscreen and a window, `Esc` closes it.
+2. **Let it be.** The tank shows the time of day of your clock: light by day, dark with glowing jellyfish at
+   night. Every few minutes a guest passes through or something sinks to the ground. `1` to `9` call a guest
+   at once.
+3. **Switch the music on.** Press `M` while some program plays music. A burst of bubbles answers, and from
+   then on bubbles rise with the beat. The tank remembers this: the next start has the music on, until you
+   press `M` again.
+4. **Work next to it.** In fullscreen the tank stays where it is when you click into another window, for
+   example on a second screen.
+5. **For the cat.** `C` switches the cat cinema on: three bright fish that flee from the pointer, or from a
+   paw on a touch screen.
 
 ## Options
 
@@ -76,6 +91,8 @@ To build it yourself:
 Nothing is computed or drawn while the window is minimised.
 
 ## Music
+
+<p align="center"><img src="docs/music.png" alt="The tank with music: columns of bubbles rise with the beat" width="100%"></p>
 
 With `--music`, or after the key M, the tank listens to what the computer is playing, whichever program plays
 it. Every beat sends bubbles up and makes the jellyfish pulse and the light flicker, and the louder it gets the
