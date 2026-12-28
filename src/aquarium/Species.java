@@ -52,6 +52,12 @@ record Species(double len, double head, double eye, double[] backLine, double[] 
             0.44, 0.60, 0.42, 0, 0, 0, 0.68, 0.82, 0.26, 0.48, 0.40, 0.5, 1.10, 0.75, 0.60, PLAIN,
             new Color(0x34506a), new Color(0x6d8799), new Color(0xcfd8dc), 1.0);
 
+    /** The same shape in pale yellow against the blue: easy to follow for a cat, whose eyes tell blue and yellow apart best. */
+    static final Species PREY = new Species(5.6, 0.22, 0.10,
+            new double[] { 0.16, 0.36, 0.52, 0.58, 0.54, 0.42, 0.26, 0.13, 0.10 }, new double[] { 0.20, 0.38, 0.54, 0.62, 0.56, 0.42, 0.25, 0.12, 0.10 },
+            0.44, 0.60, 0.42, 0, 0, 0, 0.68, 0.82, 0.26, 0.48, 0.40, 0.5, 1.10, 0.75, 0.60, PLAIN,
+            new Color(0xc99a1c), new Color(0xf2c94c), new Color(0xfff4c2), 1.0);
+
     /** Pointed snout, tall triangular fin, long upper tail lobe, gill slits: the shape of a shark. */
     static final Species REQUIEM = new Species(6.4, 0.24, 0.045,
             new double[] { 0.11, 0.34, 0.54, 0.62, 0.56, 0.42, 0.25, 0.12, 0.09 }, new double[] { 0.13, 0.34, 0.50, 0.56, 0.50, 0.37, 0.21, 0.11, 0.09 },

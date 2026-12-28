@@ -17,21 +17,22 @@ import javax.swing.Timer;
 /**
  * Aquarium.
  *
- * Options: --software (let the processor draw instead of the graphics card), --seed N, --hour H (0..24, default: local time), --fullscreen, --fps N (default 30),
+ * Options: --cats (cat cinema: a few bright fish that dart about and flee from the pointer), --software (let the processor draw instead of the graphics card), --seed N, --hour H (0..24, default: local time), --fullscreen, --fps N (default 30),
  * --pace X (time between guests, 1 = often, 10 = rarely), --pixel (finds from another era as picture elements).
  * --summon name,name (guests that are there from the start). --snapshot FILE [--at SECONDS] [--size WxH] renders one frame without opening a window.
  *
- * Keys: F fullscreen, P pixel look for the finds, 1 to 9 call a guest, Space pause, Esc or Q quit.
+ * Keys: F fullscreen, P pixel look for the finds, C cat cinema, 1 to 9 call a guest, Space pause, Esc or Q quit.
  */
 public final class Main {
     public static void main(String[] a) throws Exception {
-        long seed = System.nanoTime(); double hour = -1, at = 20, pace = 1; boolean full = false, software = false; String shot = null, summon = ""; int w = 1600, h = 900, fps = 30;
+        long seed = System.nanoTime(); double hour = -1, at = 20, pace = 1; boolean full = false, software = false, cats = false; String shot = null, summon = ""; int w = 1600, h = 900, fps = 30;
         for (int i = 0; i < a.length; i++) {
             switch (a[i]) {
                 case "--seed" -> seed = Long.parseLong(a[++i]);
                 case "--hour" -> hour = Double.parseDouble(a[++i]);
                 case "--fullscreen" -> full = true;
                 case "--software" -> software = true;
+                case "--cats" -> cats = true;
                 case "--pixel" -> Pix.on = true;
                 case "--fps" -> fps = Math.max(5, Math.min(120, Integer.parseInt(a[++i])));
                 case "--pace" -> pace = Math.max(0.2, Double.parseDouble(a[++i]));
@@ -42,7 +43,7 @@ public final class Main {
                 default -> { System.err.println("unknown option " + a[i]); System.exit(2); }
             }
         }
-        Tank tank = new Tank(seed); tank.hour = hour; tank.pace = pace;
+        Tank tank = new Tank(seed); tank.hour = hour; tank.pace = pace; tank.cats = cats;
         tank.W = Tank.H * w / h;
         for (String name : summon.split(",")) if (!name.isEmpty() && !tank.summon(name)) { System.err.println("unknown guest " + name); System.exit(2); }
         if (shot != null) {
@@ -64,6 +65,10 @@ public final class Main {
                 // the panel is painted in device pixels, so the picture is as sharp as the screen allows
                 @Override protected void paintComponent(Graphics g) { tank.paint((Graphics2D) g, getWidth(), getHeight()); }
             };
+            p.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+                @Override public void mouseMoved(java.awt.event.MouseEvent e) { tank.pawAt(e.getX(), e.getY(), p.getWidth(), p.getHeight()); }
+                @Override public void mouseDragged(java.awt.event.MouseEvent e) { mouseMoved(e); }
+            });
             p.setDoubleBuffered(true); p.setPreferredSize(new java.awt.Dimension(fw, fh));
             f.setContentPane(p); f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE); f.pack(); f.setLocationRelativeTo(null);
             GraphicsDevice dev = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
@@ -73,6 +78,7 @@ public final class Main {
                     if (k == KeyEvent.VK_ESCAPE || k == KeyEvent.VK_Q) System.exit(0);
                     else if (k == KeyEvent.VK_F || k == KeyEvent.VK_F11) dev.setFullScreenWindow(dev.getFullScreenWindow() == f ? null : f);
                     else if (k == KeyEvent.VK_P) Pix.on = !Pix.on;
+                    else if (k == KeyEvent.VK_C) tank.cats = !tank.cats;
                     else if (k == KeyEvent.VK_SPACE) paused[0] = !paused[0];
                     else if (k >= KeyEvent.VK_1 && k <= KeyEvent.VK_9) tank.summon(Tank.GUESTS[k - KeyEvent.VK_1]);
                 }

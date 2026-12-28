@@ -27,7 +27,10 @@ final class Tank {
 
     double W = 1778, t, hour = -1, pace = 1;
     final Random rnd;
-    final List<Swimmer> school = new ArrayList<>(), loners = new ArrayList<>();
+    final List<Swimmer> school = new ArrayList<>(), loners = new ArrayList<>(), prey = new ArrayList<>();
+    /** Cat cinema: a few bright fish that dart about and flee from whatever touches the glass. */
+    boolean cats;
+    private double pawX, pawY, pawT = -99;
     final List<Jelly> jellies = new ArrayList<>();
     final List<Visitor> visitors = new ArrayList<>();
     final Crab crab = new Crab();
@@ -126,39 +129,71 @@ final class Tank {
         summon(GUESTS[i]);
     }
 
+    /** Something touched the glass at this point of the picture (given in the units of a picture pw by ph large). */
+    void pawAt(double px, double py, double pw, double ph) {
+        if (pw <= 0 || ph <= 0) return;
+        pawX = px * H / ph + Math.sin(t * 0.05) * 40; pawY = py * H / ph; pawT = t;
+    }
+
     void step(double dt) {
         t += dt;
-        schedule();
+        if (!cats) schedule();
+        if (cats && prey.isEmpty()) {
+            for (int i = 0; i < 6; i++) {
+                Swimmer s = new Swimmer(Species.PREY, W * (0.15 + 0.7 * rnd.nextDouble()), 220 + rnd.nextDouble() * 460, rnd.nextBoolean() ? 80 : -80, 30, rnd.nextDouble() * 0.12, rnd.nextLong());
+                s.minSpeed = 45; s.maxSpeed = 330; s.wander = rnd.nextDouble() * 6; prey.add(s);
+            }
+        }
         List<double[]> scares = new ArrayList<>();
+        if (cats && t - pawT < 1.0) scares.add(new double[] { pawX, pawY, 330, 16 });
+        List<Swimmer> flock = cats ? prey : school;
+        double near = cats ? 300 : 150, apart = cats ? 150 : 46, together = cats ? 0.08 : 0.35;
         for (Iterator<Visitor> it = visitors.iterator(); it.hasNext();) {
             Visitor v = it.next(); v.step(dt, this);
             if (v.done()) it.remove(); else if (v.scare() != null) scares.add(v.scare());
         }
-        for (Swimmer f : school) {
+        for (Swimmer f : flock) {
             double sx = 0, sy = 0, ax = 0, ay = 0, cx = 0, cy = 0; int k = 0;
-            for (Swimmer o : school) {
+            for (Swimmer o : flock) {
                 if (o == f) continue;
                 double dx = o.bx - f.bx, dy = o.by - f.by, d2 = dx * dx + dy * dy;
-                if (d2 > 150 * 150) continue;
+                if (d2 > near * near) continue;
                 double d = Math.sqrt(d2) + 1e-6;
-                if (d < 46) { sx -= dx / d * (46 - d); sy -= dy / d * (46 - d); }
+                if (d < apart) { sx -= dx / d * (apart - d); sy -= dy / d * (apart - d); }
                 ax += o.vx; ay += o.vy; cx += o.bx; cy += o.by; k++;
             }
             double fx = sx * 9, fy = sy * 9;
-            if (k > 0) { fx += (ax / k - f.vx) * 1.1 + (cx / k - f.bx) * 0.35; fy += (ay / k - f.vy) * 1.1 + (cy / k - f.by) * 0.35; }
+            if (k > 0) { fx += (ax / k - f.vx) * 1.1 + (cx / k - f.bx) * together; fy += (ay / k - f.vy) * 1.1 + (cy / k - f.by) * together; }
             f.wander += rnd.nextGaussian() * dt * 2.5;
             fx += Math.cos(f.wander) * 26; fy += Math.sin(f.wander) * 12;
-            double margin = 170, top = 150, bottom = bed(f.bx) - 110 - f.size * 2;
-            if (f.bx < margin) fx += (margin - f.bx) * 1.4; if (f.bx > W - margin) fx -= (f.bx - (W - margin)) * 1.4;
-            if (f.by < top) fy += (top - f.by) * 2; if (f.by > bottom) fy -= (f.by - bottom) * 2;
+            if (cats) {
+                // now and then a fish shoots off in a new direction and coasts again: the kind of movement a cat cannot ignore
+                if (f.dart > 0) { f.dart -= dt; fx += Math.cos(f.wander) * 420; fy += Math.sin(f.wander) * 200; }
+                else if (rnd.nextDouble() < dt * 0.28) {
+                    // near the glass the dash goes back towards the middle
+                    boolean edge = f.bx < 360 || f.bx > W - 360 || f.by < 230 || f.by > 720;
+                    f.dart = 0.35 + rnd.nextDouble() * 0.3;
+                    f.wander = edge ? Math.atan2(480 - f.by, W / 2 - f.bx) + rnd.nextGaussian() * 0.7 : rnd.nextDouble() * Math.PI * 2;
+                }
+                else { fx -= f.vx * 0.9; }
+            }
+            double margin = cats ? 280 : 170, top = 150, bottom = bed(f.bx) - 110 - f.size * 2, wall = cats ? 9 : 1.4, lid = cats ? 9 : 2;
+            if (f.bx < margin) fx += (margin - f.bx) * wall; if (f.bx > W - margin) fx -= (f.bx - (W - margin)) * wall;
+            if (f.by < top) fy += (top - f.by) * lid; if (f.by > bottom) fy -= (f.by - bottom) * lid;
             fy -= f.vy * 1.3;
             for (double[] s : scares) {
                 double dx = f.bx - s[0], dy = f.by - s[1], d = Math.hypot(dx, dy) + 1e-6;
                 if (d < s[2]) { fx += dx / d * (s[2] - d) * s[3]; fy += dy / d * (s[2] - d) * s[3]; }
             }
+            if (cats) {
+                // the glass itself: a fish heading out of the picture is turned back, however hard it was chased
+                if (f.bx < 70 && fx < 0) fx = 0; if (f.bx > W - 70 && fx > 0) fx = 0;
+                if (f.bx < 70 && f.vx < 0) f.vx = -f.vx * 0.7; if (f.bx > W - 70 && f.vx > 0) f.vx = -f.vx * 0.7;
+                if (f.by < 110 && f.vy < 0) f.vy = -f.vy * 0.7; if (f.by > bottom + 40 && f.vy > 0) f.vy = -f.vy * 0.7;
+            }
             f.step(dt, fx, fy);
         }
-        for (Swimmer f : loners) {
+        if (!cats) for (Swimmer f : loners) {
             // loners cross the tank, leave the picture and come back later from one of the sides
             f.wander += rnd.nextGaussian() * dt * 0.6;
             double top = 170, bottom = bed(f.bx) - 120 - f.size * 2, fy = Math.sin(f.wander) * 6 - f.vy * 0.8;
@@ -242,7 +277,7 @@ final class Tank {
         weeds(g, water, cam, true, dim);
 
         // everything that swims, far to near
-        List<Drawable> all = new ArrayList<>(school); all.addAll(loners); all.addAll(jellies); all.addAll(visitors);
+        List<Drawable> all = new ArrayList<>(cats ? prey : school); if (!cats) all.addAll(loners); all.addAll(jellies); all.addAll(visitors);
         all.sort(Comparator.comparingDouble((Drawable d) -> -d.z()));
         for (Drawable d : all) { double shift = cam * (1 - d.z()); g.translate(-shift, 0); d.paint(g, water, dim); g.translate(shift, 0); }
 

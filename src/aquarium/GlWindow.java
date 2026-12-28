@@ -37,9 +37,13 @@ final class GlWindow {
                 if (key == GLFW_KEY_ESCAPE || key == GLFW_KEY_Q) glfwSetWindowShouldClose(win, true);
                 else if (key == GLFW_KEY_F || key == GLFW_KEY_F11) toggleFullscreen();
                 else if (key == GLFW_KEY_P) Pix.on = !Pix.on;
+                else if (key == GLFW_KEY_C) tank.cats = !tank.cats;
                 else if (key == GLFW_KEY_SPACE) paused = !paused;
                 else if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9) tank.summon(Tank.GUESTS[key - GLFW_KEY_1]);
             });
+            // the pointer is the paw: a mouse, a finger or a real paw on a touch screen
+            int[] cw = new int[1], chh = new int[1];
+            glfwSetCursorPosCallback(window, (win, cx, cy) -> { glfwGetWindowSize(win, cw, chh); tank.pawAt(cx, cy, cw[0], chh[0]); });
             if (startFull) toggleFullscreen();
             boolean debug = System.getenv("AQUARIUM_DEBUG") != null; int frames = 0; double mark = glfwGetTime(), work = 0, wPaint = 0, wSend = 0;
             if (debug) System.err.println("renderer: " + glGetString(GL_RENDERER) + " | " + glGetString(GL_VERSION));

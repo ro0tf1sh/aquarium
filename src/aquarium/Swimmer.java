@@ -26,7 +26,7 @@ final class Swimmer implements Drawable {
     final Species sp;
     final long mark;
     boolean glow;
-    double bx, by, vx, vy, minSpeed, maxSpeed, maxTurn = 3, phase, flip = 1, wander;
+    double bx, by, vx, vy, minSpeed, maxSpeed, maxTurn = 3, phase, flip = 1, wander, dart;
 
     Swimmer(Species sp, double bx, double by, double vx, double size, double z, long mark) {
         this(Kind.FISH, sp, bx, by, vx, size, z, sp.back(), sp.fin(), sp.belly(), mark);
