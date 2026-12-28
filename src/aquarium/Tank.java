@@ -26,28 +26,21 @@ final class Tank {
     Swimmer whale; Cassette cassette;
     double nextVisit = 8;
 
-    private static final Color[] SCHOOL = { new Color(0x3d5a73), new Color(0x4a6470), new Color(0x54606e) };
-    private static final Color[][] LONER = {                      // back, fin, belly
-        { new Color(0x4a3b2a), new Color(0x7a6242), new Color(0xc2a878) },
-        { new Color(0x12393f), new Color(0x2f6f6a), new Color(0x8fc4b5) },
-        { new Color(0x4a1626), new Color(0x7d2f3f), new Color(0xc79490) },
-        { new Color(0x2a3140), new Color(0x566175), new Color(0xb4bdcb) } };
     private static final Color[] JELLY = { new Color(0x6fe9ff), new Color(0xb79bff), new Color(0xff9ecb) };
     final List<Jelly> jellies = new ArrayList<>();
 
     Tank(long seed) {
         rnd = new Random(seed);
         for (int i = 0; i < 28; i++) {
-            Color c = SCHOOL[rnd.nextInt(SCHOOL.length)];
-            Swimmer s = new Swimmer(Swimmer.Kind.FISH, 300 + rnd.nextDouble() * 500, 300 + rnd.nextDouble() * 300, rnd.nextBoolean() ? 60 : -60,
-                    11 + rnd.nextDouble() * 5, 0.3 + rnd.nextDouble() * 0.3, c, mix(c, new Color(0x8fa3b0), 0.5), new Color(0xd3dde2));
+            Swimmer s = new Swimmer(Species.HERRING, 300 + rnd.nextDouble() * 500, 300 + rnd.nextDouble() * 300, rnd.nextBoolean() ? 60 : -60,
+                    17 + rnd.nextDouble() * 7, 0.3 + rnd.nextDouble() * 0.3, rnd.nextLong());
             s.minSpeed = 32; s.maxSpeed = 85; school.add(s);
         }
-        for (int i = 0; i < 6; i++) {
-            Color[] c = LONER[i % LONER.length];
-            Swimmer s = new Swimmer(Swimmer.Kind.FISH, rnd.nextDouble() * W, 250 + rnd.nextDouble() * 450, rnd.nextBoolean() ? 30 : -30,
-                    30 + rnd.nextDouble() * 22, i < 3 ? 0.05 + rnd.nextDouble() * 0.2 : 0.6 + rnd.nextDouble() * 0.25, c[0], c[1], c[2]);
-            s.minSpeed = 14; s.maxSpeed = 32; s.glow = i == 1 || i == 4; s.wander = rnd.nextDouble() * 6; loners.add(s);
+        for (int i = 0; i < Species.LONERS.length; i++) {
+            Species sp = Species.LONERS[i];
+            Swimmer s = new Swimmer(sp, rnd.nextDouble() * W, 250 + rnd.nextDouble() * 450, rnd.nextBoolean() ? 30 : -30,
+                    34 + rnd.nextDouble() * 22, i < 3 ? 0.05 + rnd.nextDouble() * 0.2 : 0.55 + rnd.nextDouble() * 0.25, rnd.nextLong());
+            s.minSpeed = 14; s.maxSpeed = 32; s.glow = sp == Species.LANTERN; s.wander = rnd.nextDouble() * 6; loners.add(s);
         }
         for (int i = 0; i < 4; i++) jellies.add(newJelly(true));
         for (int i = 0; i < 90; i++) motes.add(new double[] { rnd.nextDouble() * 4000, rnd.nextDouble() * H, 0.8 + rnd.nextDouble() * 2, rnd.nextDouble() * 6, rnd.nextDouble() });
