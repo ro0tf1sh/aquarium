@@ -17,7 +17,7 @@ import javax.swing.Timer;
 /**
  * Aquarium.
  *
- * Options: --seed N, --hour H (0..24, default: local time), --fullscreen, --fps N (default 30),
+ * Options: --software (let the processor draw instead of the graphics card), --seed N, --hour H (0..24, default: local time), --fullscreen, --fps N (default 30),
  * --pace X (time between guests, 1 = often, 10 = rarely), --pixel (finds from another era as picture elements).
  * --snapshot FILE [--at SECONDS] [--size WxH] [--summon name,name] renders one frame without opening a window.
  *
@@ -25,12 +25,13 @@ import javax.swing.Timer;
  */
 public final class Main {
     public static void main(String[] a) throws Exception {
-        long seed = System.nanoTime(); double hour = -1, at = 20, pace = 1; boolean full = false; String shot = null, summon = ""; int w = 1600, h = 900, fps = 30;
+        long seed = System.nanoTime(); double hour = -1, at = 20, pace = 1; boolean full = false, software = false; String shot = null, summon = ""; int w = 1600, h = 900, fps = 30;
         for (int i = 0; i < a.length; i++) {
             switch (a[i]) {
                 case "--seed" -> seed = Long.parseLong(a[++i]);
                 case "--hour" -> hour = Double.parseDouble(a[++i]);
                 case "--fullscreen" -> full = true;
+                case "--software" -> software = true;
                 case "--pixel" -> Pix.on = true;
                 case "--fps" -> fps = Math.max(5, Math.min(120, Integer.parseInt(a[++i])));
                 case "--pace" -> pace = Math.max(0.2, Double.parseDouble(a[++i]));
@@ -50,6 +51,10 @@ public final class Main {
             Graphics2D g = img.createGraphics(); tank.paint(g, w, h); g.dispose();
             javax.imageio.ImageIO.write(img, "png", new File(shot));
             return;
+        }
+        if (!software) {
+            try { Tank.direct = true; new GlWindow().run(tank, w, h, full, fps); return; }
+            catch (Throwable e) { Tank.direct = false; System.err.println("graphics card not usable (" + e + "), drawing in software instead"); }
         }
         boolean startFull = full; int fw = w, fh = h, delay = 1000 / fps;
         SwingUtilities.invokeLater(() -> {

@@ -18,6 +18,8 @@ import java.util.Random;
 /** The whole scene. World height is always 1000 units; the width follows the window. */
 final class Tank {
     static final double H = 1000;
+    /** True while the graphics card draws: then nothing needs to be prepared as a picture. */
+    static boolean direct;
     /** Guests and how often they come, relative to each other. */
     static final String[] GUESTS = { "whale", "shark", "turtle", "record", "floppies", "cassette", "television", "tapehead", "bottle" };
     private static final int[] WEIGHT = { 6, 4, 6, 3, 3, 4, 2, 3, 4 };
@@ -196,28 +198,35 @@ final class Tank {
         Color top = mix(new Color(0x04101f), new Color(0x10506a), day), deep = mix(new Color(0x00030a), new Color(0x031628), day);
         Color water = mix(top, deep, 0.55);
         double dim = 0.08 + (1 - day) * 0.2;
-        // everything that does not move is painted once and reused: water, rocks, darkened corners, sand
-        int dw = (int) Math.ceil(pw * at0.getScaleX()), dh = (int) Math.ceil(ph * at0.getScaleY()), key = (int) Math.round(day * 400);
-        if (backdrop == null || backdrop.getWidth() != dw || backdrop.getHeight() != dh || key != backKey) {
-            backKey = key; double ds = dh / H;
-            backdrop = g.getDeviceConfiguration().createCompatibleImage(dw, dh);
-            Graphics2D b = backdrop.createGraphics(); b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); b.scale(ds, ds);
-            b.setPaint(new GradientPaint(0, 0, top, 0, (float) H, deep)); b.fill(new Rectangle2D.Double(0, 0, W + 2, H));
-            b.setColor(mix(deep, water, 0.45));
-            for (double[] r : rocks) { double x = wrap(r[0]); b.fill(new Ellipse2D.Double(x - r[2], H - 60 - r[1], 2 * r[2], 2 * r[1])); }
-            b.setPaint(new RadialGradientPaint((float) (W / 2), (float) (H * 0.45), (float) (Math.max(W, H) * 0.75), new float[] { 0.55f, 1f },
-                    new Color[] { new Color(0, 0, 0, 0), new Color(0, 0, 0, 170) }));
-            b.fill(new Rectangle2D.Double(0, 0, W + 2, H)); b.dispose();
-            int sw = (int) Math.ceil((W + 200) * ds), sh = (int) Math.ceil(150 * ds);
-            sandStrip = g.getDeviceConfiguration().createCompatibleImage(sw, sh, java.awt.Transparency.TRANSLUCENT);
-            b = sandStrip.createGraphics(); b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); b.scale(ds, ds); b.translate(100, -(H - 150));
-            Path2D sand = new Path2D.Double(); sand.moveTo(-100, H);
-            for (double x = -100; x <= W + 100; x += 20) sand.lineTo(x, bed(x));
-            sand.lineTo(W + 100, H); sand.closePath();
-            b.setPaint(new GradientPaint(0, (float) (H - 110), mix(mix(new Color(0x0e141c), new Color(0x33444d), day), water, 0.3), 0, (float) H, mix(new Color(0x05080d), new Color(0x121b22), day)));
-            b.fill(sand); b.dispose();
+        if (direct) {
+            // the graphics card paints the still parts anew in every frame, that costs it nothing
+            g.setPaint(new GradientPaint(0, 0, top, 0, (float) H, deep)); g.fill(new Rectangle2D.Double(0, 0, W + 2, H));
+            g.setColor(mix(deep, water, 0.45));
+            for (double[] r : rocks) { double x = wrap(r[0]); g.fill(new Ellipse2D.Double(x - r[2], H - 60 - r[1], 2 * r[2], 2 * r[1])); }
+        } else {
+            // everything that does not move is painted once and reused: water, rocks, darkened corners, sand
+            int dw = (int) Math.ceil(pw * at0.getScaleX()), dh = (int) Math.ceil(ph * at0.getScaleY()), key = (int) Math.round(day * 400);
+            if (backdrop == null || backdrop.getWidth() != dw || backdrop.getHeight() != dh || key != backKey) {
+                backKey = key; double ds = dh / H;
+                backdrop = g.getDeviceConfiguration().createCompatibleImage(dw, dh);
+                Graphics2D b = backdrop.createGraphics(); b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); b.scale(ds, ds);
+                b.setPaint(new GradientPaint(0, 0, top, 0, (float) H, deep)); b.fill(new Rectangle2D.Double(0, 0, W + 2, H));
+                b.setColor(mix(deep, water, 0.45));
+                for (double[] r : rocks) { double x = wrap(r[0]); b.fill(new Ellipse2D.Double(x - r[2], H - 60 - r[1], 2 * r[2], 2 * r[1])); }
+                b.setPaint(new RadialGradientPaint((float) (W / 2), (float) (H * 0.45), (float) (Math.max(W, H) * 0.75), new float[] { 0.55f, 1f },
+                        new Color[] { new Color(0, 0, 0, 0), new Color(0, 0, 0, 170) }));
+                b.fill(new Rectangle2D.Double(0, 0, W + 2, H)); b.dispose();
+                int sw = (int) Math.ceil((W + 200) * ds), sh = (int) Math.ceil(150 * ds);
+                sandStrip = g.getDeviceConfiguration().createCompatibleImage(sw, sh, java.awt.Transparency.TRANSLUCENT);
+                b = sandStrip.createGraphics(); b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); b.scale(ds, ds); b.translate(100, -(H - 150));
+                Path2D sand = new Path2D.Double(); sand.moveTo(-100, H);
+                for (double x = -100; x <= W + 100; x += 20) sand.lineTo(x, bed(x));
+                sand.lineTo(W + 100, H); sand.closePath();
+                b.setPaint(new GradientPaint(0, (float) (H - 110), mix(mix(new Color(0x0e141c), new Color(0x33444d), day), water, 0.3), 0, (float) H, mix(new Color(0x05080d), new Color(0x121b22), day)));
+                b.fill(sand); b.dispose();
+            }
+            blit(g, at0, backdrop, 0, 0);
         }
-        blit(g, at0, backdrop, 0, 0);
 
         // light shafts from the surface, fading with depth in three steps
         for (int i = 0; i < 7; i++) {
@@ -239,30 +248,44 @@ final class Tank {
         for (Drawable d : all) { double shift = cam * (1 - d.z()); g.translate(-shift, 0); d.paint(g, water, dim); g.translate(shift, 0); }
 
         // seabed
-        blit(g, at0, sandStrip, (-100 - cam) * s, (H - 150) * s);
+        if (direct) {
+            Path2D sand = new Path2D.Double(); sand.moveTo(-50, H);
+            for (double x = -50; x <= W + 50; x += 25) sand.lineTo(x, bed(x + cam));
+            sand.lineTo(W + 50, H); sand.closePath();
+            g.setPaint(new GradientPaint(0, (float) (H - 110), mix(mix(new Color(0x0e141c), new Color(0x33444d), day), water, 0.3), 0, (float) H, mix(new Color(0x05080d), new Color(0x121b22), day)));
+            g.fill(sand);
+        } else blit(g, at0, sandStrip, (-100 - cam) * s, (H - 150) * s);
         g.translate(-cam, 0); crab.paint(g, water, dim, bed(crab.x)); g.translate(cam, 0);
         weeds(g, water, cam, false, dim);
 
         g.translate(-cam, 0);
+        Path2D rings = new Path2D.Double(), glints = new Path2D.Double();
         for (double[] b : bubbles) {
-            Ellipse2D e = new Ellipse2D.Double(b[0] - b[2], b[1] - b[2], 2 * b[2], 2 * b[2]);
-            g.setColor(new Color(1f, 1f, 1f, 0.05f)); g.fill(e);
-            g.setStroke(new BasicStroke(0.7f)); g.setColor(new Color(0.8f, 0.95f, 1f, 0.32f)); g.draw(e);
-            g.fill(new Ellipse2D.Double(b[0] - b[2] * 0.5, b[1] - b[2] * 0.55, b[2] * 0.35, b[2] * 0.35));
+            rings.append(new Ellipse2D.Double(b[0] - b[2], b[1] - b[2], 2 * b[2], 2 * b[2]), false);
+            glints.append(new Ellipse2D.Double(b[0] - b[2] * 0.5, b[1] - b[2] * 0.55, b[2] * 0.35, b[2] * 0.35), false);
         }
+        g.setColor(new Color(1f, 1f, 1f, 0.05f)); g.fill(rings);
+        g.setStroke(new BasicStroke(0.7f)); g.setColor(new Color(0.8f, 0.95f, 1f, 0.32f)); g.draw(rings); g.fill(glints);
         g.translate(cam, 0);
+        // drifting specks, in three groups of brightness
         Color mote = mix(new Color(0x6ff7e0), Color.WHITE, day);
+        Path2D[] speck = { new Path2D.Double(), new Path2D.Double(), new Path2D.Double() };
         for (double[] m : motes) {
-            double x = wrap(m[0] - cam * (0.4 + m[4] * 0.8));
-            g.setColor(new Color(mote.getRed(), mote.getGreen(), mote.getBlue(), (int) (255 * (0.10 + 0.18 * m[4] + (1 - day) * 0.2 * (0.5 + 0.5 * Math.sin(t + m[3]))))));
-            g.fill(new Ellipse2D.Double(x, m[1], m[2], m[2]));
+            double x = wrap(m[0] - cam * (0.4 + m[4] * 0.8)), size = m[2] * (1 + (1 - day) * 0.35 * Math.sin(t + m[3]));
+            speck[Math.min(2, (int) (m[4] * 3))].append(new Ellipse2D.Double(x, m[1], size, size), false);
         }
+        for (int k = 0; k < 3; k++) { g.setColor(new Color(mote.getRed(), mote.getGreen(), mote.getBlue(), (int) (255 * (0.13 + 0.09 * k + (1 - day) * 0.1)))); g.fill(speck[k]); }
 
         // surface line and vignette
         Path2D surf = new Path2D.Double(); surf.moveTo(0, 0);
         for (double x = 0; x <= W + 20; x += 20) surf.lineTo(x, 34 + 6 * Math.sin(x * 0.012 + t * 0.8) + 3 * Math.sin(x * 0.031 - t * 1.3));
         surf.lineTo(W + 20, 0); surf.closePath();
         g.setColor(new Color(0.75f, 0.93f, 1f, (float) (0.03 + 0.07 * day))); g.fill(surf);
+        if (direct) {
+            g.setPaint(new RadialGradientPaint((float) (W / 2), (float) (H * 0.45), (float) (Math.max(W, H) * 0.75), new float[] { 0.55f, 1f },
+                    new Color[] { new Color(0, 0, 0, 0), new Color(0, 0, 0, 170) }));
+            g.fill(new Rectangle2D.Double(0, 0, W + 2, H));
+        }
     }
 
     /** Copies a prepared picture straight to the screen, point for point. px and py are panel coordinates. */

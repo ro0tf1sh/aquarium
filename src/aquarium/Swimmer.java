@@ -221,7 +221,10 @@ final class Swimmer implements Drawable {
         for (int k = 1; k <= rays; k++) f.lineTo(base[k][0], base[k][1]);
         for (int k = rays; k >= 0; k--) f.lineTo(tip[k][0], tip[k][1]);
         f.closePath(); g.setColor(fill); g.fill(f);
-        g.setColor(ray); for (int k = 0; k <= rays; k++) g.draw(new Line2D.Double(base[k][0], base[k][1], tip[k][0], tip[k][1]));
+        if (ray.getAlpha() == 0) return;
+        Path2D lines = new Path2D.Double();
+        for (int k = 0; k <= rays; k++) { lines.moveTo(base[k][0], base[k][1]); lines.lineTo(tip[k][0], tip[k][1]); }
+        g.setColor(ray); g.draw(lines);
     }
 
     private void pairedFin(Graphics2D g, double t, double v, double length, double angle, Color fill, Color ray) {
@@ -235,8 +238,10 @@ final class Swimmer implements Drawable {
         f.quadTo(o[0] + dx * L * 0.5 + px * L * 0.3, o[1] + dy * L * 0.5 + py * L * 0.3, o[0] + dx * L, o[1] + dy * L);
         f.quadTo(o[0] + dx * L * 0.55 - px * L * 0.22, o[1] + dy * L * 0.55 - py * L * 0.22, o[0], o[1]);
         f.closePath(); g.setColor(fill); g.fill(f);
-        g.setColor(ray);
-        for (int k = -1; k <= 1; k++) g.draw(new Line2D.Double(o[0], o[1], o[0] + dx * L * 0.85 + px * L * 0.1 * k, o[1] + dy * L * 0.85 + py * L * 0.1 * k));
+        if (ray.getAlpha() == 0) return;
+        Path2D lines = new Path2D.Double();
+        for (int k = -1; k <= 1; k++) { lines.moveTo(o[0], o[1]); lines.lineTo(o[0] + dx * L * 0.85 + px * L * 0.1 * k, o[1] + dy * L * 0.85 + py * L * 0.1 * k); }
+        g.setColor(ray); g.draw(lines);
     }
 
     private void paintFish(Graphics2D g, Color water, double dim) {
@@ -265,10 +270,13 @@ final class Swimmer implements Drawable {
         tail.quadTo((tlo[0] + notch[0]) / 2, (tlo[1] + notch[1]) / 2 + (notch[1] - tlo[1]) * 0.25, tlo[0], tlo[1]);
         tail.quadTo((rl[0] + tlo[0]) / 2 + (tlo[0] - root[0]) * 0.02, (rl[1] + tlo[1]) / 2 + (tlo[1] - notch[1]) * 0.12, rl[0], rl[1]);
         tail.closePath(); g.setColor(finFill); g.fill(tail);
-        g.setColor(ray);
-        for (int k = 0; k <= 8; k++) {
-            double u = k / 8.0, ex = u < 0.5 ? tu[0] + (notch[0] - tu[0]) * u * 2 : notch[0] + (tlo[0] - notch[0]) * (u - 0.5) * 2, ey = u < 0.5 ? tu[1] + (notch[1] - tu[1]) * u * 2 : notch[1] + (tlo[1] - notch[1]) * (u - 0.5) * 2;
-            g.draw(new Line2D.Double(root[0], root[1], root[0] + (ex - root[0]) * 0.92, root[1] + (ey - root[1]) * 0.92));
+        if (ray.getAlpha() > 0) {
+            Path2D lines = new Path2D.Double();
+            for (int k = 0; k <= 8; k++) {
+                double u = k / 8.0, ex = u < 0.5 ? tu[0] + (notch[0] - tu[0]) * u * 2 : notch[0] + (tlo[0] - notch[0]) * (u - 0.5) * 2, ey = u < 0.5 ? tu[1] + (notch[1] - tu[1]) * u * 2 : notch[1] + (tlo[1] - notch[1]) * (u - 0.5) * 2;
+                lines.moveTo(root[0], root[1]); lines.lineTo(root[0] + (ex - root[0]) * 0.92, root[1] + (ey - root[1]) * 0.92);
+            }
+            g.setColor(ray); g.draw(lines);
         }
 
         // fins along the back and the belly
@@ -310,17 +318,20 @@ final class Swimmer implements Drawable {
             Color mk = new Color(dark.getRed(), dark.getGreen(), dark.getBlue(), 60);
             g.setColor(mk);
             if (sp.pattern() == Species.BARS) {
+                Path2D bar = new Path2D.Double();
                 for (int k = 0; k < 6; k++) {
                     double t = 0.3 + k * 0.105, wd = 0.022 - k * 0.002;
                     double[] a = pt(t - wd, 0.97, 0), b = pt(t + wd, 0.97, 0), c = pt(t + wd * 0.4 + 0.01, -0.25, 0), d = pt(t - wd * 0.4 + 0.01, -0.25, 0);
-                    Path2D bar = new Path2D.Double(); bar.moveTo(a[0], a[1]); bar.lineTo(b[0], b[1]); bar.lineTo(c[0], c[1]); bar.lineTo(d[0], d[1]); bar.closePath(); g.fill(bar);
+                    bar.moveTo(a[0], a[1]); bar.lineTo(b[0], b[1]); bar.lineTo(c[0], c[1]); bar.lineTo(d[0], d[1]); bar.closePath();
                 }
+                g.fill(bar);
             } else if (sp.pattern() == Species.SPOTS) {
-                java.util.Random r = new java.util.Random(mark);
+                java.util.Random r = new java.util.Random(mark); Path2D dots = new Path2D.Double();
                 for (int k = 0; k < 26; k++) {
                     double[] c = pt(0.24 + r.nextDouble() * 0.66, -0.5 + r.nextDouble() * 1.35, 0); double rr = size * (0.04 + r.nextDouble() * 0.05);
-                    g.fill(new Ellipse2D.Double(c[0] - rr, c[1] - rr, 2 * rr, 2 * rr));
+                    dots.append(new Ellipse2D.Double(c[0] - rr, c[1] - rr, 2 * rr, 2 * rr), false);
                 }
+                g.fill(dots);
             } else if (sp.pattern() == Species.STRIPE) {
                 Path2D st = new Path2D.Double(); double[] c = pt(0.24, 0.3, 0); st.moveTo(c[0], c[1]);
                 for (int k = 1; k <= 10; k++) { c = pt(0.24 + k * 0.074, 0.3 - k * 0.025, 0); st.lineTo(c[0], c[1]); }
@@ -340,7 +351,9 @@ final class Swimmer implements Drawable {
             g.setStroke(new BasicStroke((float) Math.max(0.6, size * 0.035), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.setColor(new Color(dark.getRed(), dark.getGreen(), dark.getBlue(), 85));
             if (sp.pattern() == Species.SHARK) {
-                for (int k = 0; k < 5; k++) { double[] s0 = pt(sp.head() - 0.045 + k * 0.022, 0.1, 0), s1 = pt(sp.head() - 0.04 + k * 0.022, -0.5, 0); g.draw(new Line2D.Double(s0[0], s0[1], s1[0], s1[1])); }
+                Path2D slits = new Path2D.Double();
+                for (int k = 0; k < 5; k++) { double[] s0 = pt(sp.head() - 0.045 + k * 0.022, 0.1, 0), s1 = pt(sp.head() - 0.04 + k * 0.022, -0.5, 0); slits.moveTo(s0[0], s0[1]); slits.lineTo(s1[0], s1[1]); }
+                g.draw(slits);
                 double[] m0 = pt(0.035, -0.82, 0), m1 = pt(sp.head() * 0.55, -0.6, 0);
                 g.draw(new Line2D.Double(m0[0], m0[1], m1[0], m1[1]));
             } else {
