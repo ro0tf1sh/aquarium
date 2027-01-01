@@ -4,12 +4,13 @@ import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.opengl.GL33.*;
 import static org.lwjgl.system.MemoryUtil.NULL;
 
+import org.lwjgl.PointerBuffer;
 import org.lwjgl.glfw.GLFWVidMode;
 import org.lwjgl.opengl.GL;
 
 /** The window in which the graphics card draws the reef. */
 final class GlWindow {
-    private long window;
+    private long window, screen;
     private boolean paused, fullscreen;
     private final int[] pos = new int[4];
 
@@ -19,12 +20,21 @@ final class GlWindow {
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
     }
 
+    /** The screen with this name (as the desktop calls it, DP-1 for example) or this number; the first one if none is asked for. */
+    private static long screen(String wanted) {
+        PointerBuffer all = glfwGetMonitors(); if (wanted == null || all == null) return glfwGetPrimaryMonitor();
+        StringBuilder there = new StringBuilder();
+        for (int i = 0; i < all.limit(); i++) { String name = glfwGetMonitorName(all.get(i)); if (wanted.equalsIgnoreCase(name) || wanted.equals("" + (i + 1))) return all.get(i); there.append(i == 0 ? "" : ", ").append(i + 1).append(" = ").append(name); }
+        System.err.println("unknown screen " + wanted + "; there are " + there); glfwTerminate(); System.exit(2); return NULL;
+    }
+
     /** Runs until the window is closed. Throws if the card cannot be used, so the caller can fall back. */
-    void run(Reef reef, int w, int h, boolean startFull, int fps) {
+    void run(Reef reef, int w, int h, boolean startFull, String wanted, int fps) {
         // ask the desktop itself for the title bar; the helper library for drawing one fails to start from Java
         glfwInitHint(GLFW_WAYLAND_LIBDECOR, GLFW_WAYLAND_DISABLE_LIBDECOR);
-        Seen seen = null;
+        Seen seen = null; Touch touch = null;
         if (!glfwInit()) throw new IllegalStateException("window system not available");
+        screen = screen(wanted);
         try {
             version(); glfwWindowHint(GLFW_DEPTH_BITS, 0); glfwWindowHint(GLFW_STENCIL_BITS, 0);
             // in fullscreen the tank stays where it is when another window is clicked; by default it would minimise itself
@@ -33,7 +43,7 @@ final class GlWindow {
             if (window == NULL) throw new IllegalStateException("no window with OpenGL 3.3");
             glfwMakeContextCurrent(window); GL.createCapabilities();
             seen = Seen.of(window); Stage stage = new Stage(reef);
-            GLFWVidMode mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
+            GLFWVidMode mode = glfwGetVideoMode(screen);
             int rate = mode == null ? 60 : Math.max(30, mode.refreshRate());
             // Wayland never tears, and waiting for a hidden window would block the program
             glfwSwapInterval(fps >= rate && seen == null ? 1 : 0);
@@ -47,10 +57,11 @@ final class GlWindow {
                 else if (key == GLFW_KEY_SPACE) paused = !paused;
                 else if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9) reef.summon(Habitat.GUESTS[key - GLFW_KEY_1]);
             });
-            // the pointer is the paw: a mouse, a finger or a real paw on a touch screen
+            // the pointer is the paw: a mouse, or a finger or a real paw on a touch screen
             int[] cw = new int[1], chh = new int[1]; double[] mx = new double[1], my = new double[1], moved = { glfwGetTime() };
             glfwSetCursorPosCallback(window, (win, cx, cy) -> { moved[0] = glfwGetTime(); glfwGetWindowSize(win, cw, chh); reef.pawAt(cx, cy, cw[0], chh[0]); });
             glfwSetMouseButtonCallback(window, (win, button, action, mods) -> { if (action == GLFW_PRESS && !reef.cats) { glfwGetCursorPos(win, mx, my); glfwGetWindowSize(win, cw, chh); reef.feed(mx[0], my[0], cw[0], chh[0]); } });
+            touch = Touch.of(window, (x, y, down) -> { glfwGetWindowSize(window, cw, chh); reef.pawAt(x, y, cw[0], chh[0]); if (down && !reef.cats) reef.feed(x, y, cw[0], chh[0]); });
             if (startFull) toggleFullscreen();
             boolean debug = System.getenv("AQUARIUM_DEBUG") != null; int frames = 0; double mark = glfwGetTime(), life = 0, send = 0;
             if (debug) System.err.println("renderer: " + glGetString(GL_RENDERER) + " | " + glGetString(GL_VERSION));
@@ -63,6 +74,7 @@ final class GlWindow {
                     rest(); last = next = glfwGetTime(); continue;
                 }
                 glfwPollEvents();
+                if (touch != null) touch.hold();
                 if (seen != null && seen.hidden()) { rest(); last = next = glfwGetTime(); continue; }
                 double now = glfwGetTime(), dt = Math.min(0.1, now - last); worst = Math.max(worst, now - last); if (now - last > 1.5 / fps) late++; last = now;
                 // the pointer disappears when it rests over the fullscreen picture
@@ -87,6 +99,7 @@ final class GlWindow {
                 if (debug && ++frames == 90) { double n2 = glfwGetTime(); System.err.printf("%.1f frames per second, longest gap %.0f ms, %d late, life %.2f ms, sending %.2f ms, card %.1f ms at %.0f %%: %s%n", frames / (n2 - mark), worst * 1000, late, life / frames * 1000, send / frames * 1000, stage.timing.all(), scale * 100, stage.timing); frames = 0; worst = 0; late = 0; life = 0; send = 0; mark = n2; }
             }
         } finally {
+            if (touch != null) touch.free();
             if (seen != null) seen.free();
             if (window != NULL) glfwDestroyWindow(window);
             glfwTerminate();
@@ -104,8 +117,11 @@ final class GlWindow {
         glfwPollEvents();
     }
 
+    /** A screen can be unplugged while the tank runs. */
+    private static boolean connected(long monitor) { PointerBuffer all = glfwGetMonitors(); for (int i = 0; all != null && i < all.limit(); i++) if (all.get(i) == monitor) return true; return false; }
+
     private void toggleFullscreen() {
-        long monitor = glfwGetPrimaryMonitor(); GLFWVidMode mode = glfwGetVideoMode(monitor);
+        long monitor = connected(screen) ? screen : glfwGetPrimaryMonitor(); GLFWVidMode mode = glfwGetVideoMode(monitor);
         if (!fullscreen) {
             int[] a = new int[1], b = new int[1];
             glfwGetWindowPos(window, a, b); pos[0] = a[0]; pos[1] = b[0]; glfwGetWindowSize(window, a, b); pos[2] = a[0]; pos[3] = b[0];

@@ -16,12 +16,12 @@ used, the program falls back to a simpler, flat tank drawn in software.
 
 ## Install
 
-Version 2.0.1 comes as a package for Debian 13 (trixie) on x86-64, on the
+Version 2.0.2 comes as a package for Debian 13 (trixie) on x86-64, on the
 [releases page](https://github.com/ro0tf1sh/aquarium/releases). It installs the Java runtime it needs and puts
 "Aquarium" into the menu of the desktop, with the entries "In a window", "Cat cinema" and "With music".
 
 ```sh
-sudo apt install ./aquarium_2.0.1-1_amd64.deb
+sudo apt install ./aquarium_2.0.2-1_amd64.deb
 ```
 
 After that `aquarium` starts it from a terminal, with the options below.
@@ -55,7 +55,7 @@ To build it yourself:
 3. **Switch the music on.** Press `M` while some program plays music. A burst of bubbles answers, and from
    then on bubbles rise with the beat. The tank remembers this: the next start has the music on, until you
    press `M` again.
-4. **Feed them.** Click into the water and crumbs sink down; the fish nearby come for them.
+4. **Feed them.** Click into the water, or tap it on a touch screen, and crumbs sink down; the fish nearby come for them.
 5. **Work next to it.** In fullscreen the tank stays where it is when you click into another window, for
    example on a second screen.
 6. **For the cat.** `C` switches the cat cinema on: three bright fish that flee from the pointer, or from a
@@ -66,6 +66,7 @@ To build it yourself:
 | Option | Meaning |
 |---|---|
 | `--fullscreen` | start in fullscreen |
+| `--screen NAME` | start in fullscreen on this screen, for example `DP-1`, or its number; a wrong name lists the screens there are (not with `--software`) |
 | `--cats` | cat cinema: three bright fish join the others, dart about and flee from the pointer |
 | `--music` | the tank listens to what the computer plays and moves with it, see below |
 | `--day MINUTES` | a whole day passes in this many minutes, starting at the time of `--hour` or at the local time |
@@ -89,7 +90,7 @@ To build it yourself:
 | 1 to 9 | call a guest |
 | Space | pause |
 | Esc or Q | quit |
-| Click | feed the fish (not in the cat cinema, where the pointer is the paw) |
+| Click or tap | feed the fish (not in the cat cinema, where the pointer is the paw) |
 
 Nothing is computed or drawn while the window is minimised.
 

@@ -17,7 +17,7 @@ import javax.swing.Timer;
 /**
  * Aquarium.
  *
- * Options: --cats (cat cinema: three bright fish join the others, dart about and flee from the pointer), --software (let the processor draw instead of the graphics card), --seed N, --hour H (0..24, default: local time), --fullscreen, --fps N (default 30),
+ * Options: --cats (cat cinema: three bright fish join the others, dart about and flee from the pointer), --software (let the processor draw instead of the graphics card), --seed N, --hour H (0..24, default: local time), --fullscreen, --screen NAME (fullscreen on this screen, by name or number), --fps N (default 30),
  * --pace X (time between guests, 1 = often, 10 = rarely), --pixel (finds from another era as picture elements).
  * --summon name,name (guests that are there from the start). --snapshot FILE [--at SECONDS] [--size WxH] renders one frame without opening a window.
  *
@@ -42,12 +42,13 @@ public final class Main {
     private static void call(Habitat tank, String names) { for (String name : names.split(",")) if (!name.isEmpty()) tank.summon(name); }
 
     public static void main(String[] a) throws Exception {
-        long seed = System.nanoTime(); double hour = -1, at = 20, pace = 1, day = 0; boolean full = false, software = false, cats = false, music = false; String shot = null, summon = ""; int w = 1600, h = 900, fps = 30;
+        long seed = System.nanoTime(); double hour = -1, at = 20, pace = 1, day = 0; boolean full = false, software = false, cats = false, music = false; String shot = null, screen = null, summon = ""; int w = 1600, h = 900, fps = 30;
         for (int i = 0; i < a.length; i++) {
             switch (a[i]) {
                 case "--seed" -> seed = Long.parseLong(a[++i]);
                 case "--hour" -> hour = Double.parseDouble(a[++i]);
                 case "--fullscreen" -> full = true;
+                case "--screen" -> { screen = a[++i]; full = true; }
                 case "--software" -> software = true;
                 case "--cats" -> cats = true;
                 case "--music" -> music = true;
@@ -73,7 +74,7 @@ public final class Main {
                 if (shot != null) { for (double t = 0; t < at; t += 1 / 30.0) reef.step(1 / 30.0); javax.imageio.ImageIO.write(Snapshot.take(reef, w, h), "png", new File(shot)); return; }
                 // the key M is remembered: who switched the music on once has it the next time without asking again
                 if (music || musicWanted()) reef.listen(true);
-                new GlWindow().run(reef, w, h, full, fps); reef.listen(false); return;
+                new GlWindow().run(reef, w, h, full, screen, fps); reef.listen(false); return;
             } catch (RuntimeException | LinkageError e) {
                 if (before == null) System.clearProperty("java.awt.headless"); else System.setProperty("java.awt.headless", before);
                 System.err.println("graphics card not usable (" + e + "), drawing in software instead");
