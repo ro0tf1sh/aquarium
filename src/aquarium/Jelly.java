@@ -31,10 +31,7 @@ final class Jelly implements Drawable {
         float cr = c.getRed() / 255f, cg = c.getGreen() / 255f, cb = c.getBlue() / 255f, a = (float) (1 - f);
         // in steps, so the prepared picture is not made anew in every frame
         int step = (int) Math.round(Math.max(1, Math.min(2.6, glow)) * 8); float shine = Math.min(0.6f, 0.22f * a * step / 8f);
-        if (Tank.direct) {
-            g.setPaint(new RadialGradientPaint(new Point2D.Double(x, y), (float) (r * 3.2), new float[] { 0f, 1f }, new Color[] { new Color(cr, cg, cb, shine), new Color(cr, cg, cb, 0f) }));
-            g.fill(new Ellipse2D.Double(x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4));
-        } else {
+        {
             // the halo is painted once per size and copied from then on
             java.awt.geom.AffineTransform cur = g.getTransform();
             int rad = (int) Math.ceil(r * 3.2 * cur.getScaleX());

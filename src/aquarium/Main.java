@@ -33,11 +33,13 @@ public final class Main {
     }
 
     /** The key M: music on or off, and the choice is kept for the next start. */
-    static void toggleMusic(Tank tank) {
+    static void toggleMusic(Habitat tank) {
         boolean on = !tank.listening();
         tank.listen(on);
         try { prefs().putBoolean("music", on); } catch (RuntimeException e) { /* no place to keep it: it holds for this run */ }
     }
+
+    private static void call(Habitat tank, String names) { for (String name : names.split(",")) if (!name.isEmpty()) tank.summon(name); }
 
     public static void main(String[] a) throws Exception {
         long seed = System.nanoTime(); double hour = -1, at = 20, pace = 1, day = 0; boolean full = false, software = false, cats = false, music = false; String shot = null, summon = ""; int w = 1600, h = 900, fps = 30;
@@ -60,9 +62,24 @@ public final class Main {
                 default -> { System.err.println("unknown option " + a[i]); System.exit(2); }
             }
         }
-        Tank tank = new Tank(seed); tank.hour = hour; tank.pace = pace; tank.cats = cats; tank.dayLength = day;
-        tank.W = Tank.H * w / h;
-        for (String name : summon.split(",")) if (!name.isEmpty() && !tank.summon(name)) { System.err.println("unknown guest " + name); System.exit(2); }
+        double ratio = w / (double) h; double[] set = { hour, pace, day }; boolean cat = cats;
+        java.util.function.Consumer<Habitat> ready = t -> { t.hour = set[0]; t.pace = set[1]; t.cats = cat; t.dayLength = set[2]; t.aspect(ratio); };
+        for (String name : summon.split(",")) if (!name.isEmpty() && !java.util.Arrays.asList(Habitat.GUESTS).contains(name)) { System.err.println("unknown guest " + name); System.exit(2); }
+        if (!software) {
+            // the labels of the finds are painted without any window of their own
+            String before = System.getProperty("java.awt.headless");
+            try {
+                System.setProperty("java.awt.headless", "true"); Reef reef = new Reef(seed); ready.accept(reef); call(reef, summon);
+                if (shot != null) { for (double t = 0; t < at; t += 1 / 30.0) reef.step(1 / 30.0); javax.imageio.ImageIO.write(Snapshot.take(reef, w, h), "png", new File(shot)); return; }
+                // the key M is remembered: who switched the music on once has it the next time without asking again
+                if (music || musicWanted()) reef.listen(true);
+                new GlWindow().run(reef, w, h, full, fps); reef.listen(false); return;
+            } catch (RuntimeException | LinkageError e) {
+                if (before == null) System.clearProperty("java.awt.headless"); else System.setProperty("java.awt.headless", before);
+                System.err.println("graphics card not usable (" + e + "), drawing in software instead");
+            }
+        }
+        Tank tank = new Tank(seed); ready.accept(tank); call(tank, summon);
         if (shot != null) {
             for (double t = 0; t < at; t += 1 / 60.0) tank.step(1 / 60.0);
             BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
@@ -70,12 +87,7 @@ public final class Main {
             javax.imageio.ImageIO.write(img, "png", new File(shot));
             return;
         }
-        // the key M is remembered: who switched the music on once has it the next time without asking again
         if (music || musicWanted()) tank.listen(true);
-        if (!software) {
-            try { Tank.direct = true; new GlWindow().run(tank, w, h, full, fps); return; }
-            catch (Throwable e) { Tank.direct = false; System.err.println("graphics card not usable (" + e + "), drawing in software instead"); }
-        }
         boolean startFull = full; int fw = w, fh = h, delay = 1000 / fps;
         SwingUtilities.invokeLater(() -> {
             JFrame f = new JFrame("Aquarium");

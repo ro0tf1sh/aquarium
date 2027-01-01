@@ -8,13 +8,14 @@ LWJGL 3.4.3 (Lightweight Java Game Library, https://www.lwjgl.org) from Maven Ce
 into lib/, which is not checked in. LWJGL is licensed under the BSD 3-Clause licence:
 https://github.com/LWJGL/lwjgl3/blob/3.4.3/LICENSE.md
 
-The LWJGL packages used here (lwjgl, lwjgl-glfw, lwjgl-opengl, lwjgl-nanovg and their
+The LWJGL packages used here (lwjgl, lwjgl-glfw, lwjgl-opengl and their
 Linux natives) include third-party libraries that carry licences of their own.
 
 The package for Debian that packaging/build-deb.sh builds contains these LWJGL files
 unchanged. The folder licenses/ holds the licence of LWJGL and the licence files the LWJGL
-project publishes at its tag 3.4.3 for the modules used here (GLFW, NanoVG, NanoSVG, libffi,
-liburing, Khronos headers), copied unchanged from https://github.com/LWJGL/lwjgl3/tree/3.4.3.
+project publishes at its tag 3.4.3 for the modules used here (GLFW, libffi, liburing,
+Khronos headers), copied unchanged from https://github.com/LWJGL/lwjgl3/tree/3.4.3.
 The package installs them under /usr/share/doc/aquarium/licenses.
 
-The pictures in docs/ are rendered by the program itself.
+The pictures in docs/ are rendered by the program itself. Everything to be seen in the tank, from the rock to the
+fish and the pages on the television, is computed by the program; it contains no pictures, models or sounds.

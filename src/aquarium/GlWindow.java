@@ -1,82 +1,93 @@
 package aquarium;
 
 import static org.lwjgl.glfw.GLFW.*;
-import static org.lwjgl.nanovg.NanoVG.*;
-import static org.lwjgl.nanovg.NanoVGGL3.*;
-import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL33.*;
 import static org.lwjgl.system.MemoryUtil.NULL;
 
 import org.lwjgl.glfw.GLFWVidMode;
 import org.lwjgl.opengl.GL;
 
-/** The window in which the graphics card draws the tank. */
+/** The window in which the graphics card draws the reef. */
 final class GlWindow {
     private long window;
     private boolean paused, fullscreen;
     private final int[] pos = new int[4];
 
+    /** What the drawing needs from the card: OpenGL 3.3. */
+    static void version() {
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+    }
+
     /** Runs until the window is closed. Throws if the card cannot be used, so the caller can fall back. */
-    void run(Tank tank, int w, int h, boolean startFull, int fps) {
+    void run(Reef reef, int w, int h, boolean startFull, int fps) {
         // ask the desktop itself for the title bar; the helper library for drawing one fails to start from Java
         glfwInitHint(GLFW_WAYLAND_LIBDECOR, GLFW_WAYLAND_DISABLE_LIBDECOR);
+        Seen seen = null;
         if (!glfwInit()) throw new IllegalStateException("window system not available");
         try {
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 2);
-            glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-            glfwWindowHint(GLFW_STENCIL_BITS, 8);
+            version(); glfwWindowHint(GLFW_DEPTH_BITS, 0); glfwWindowHint(GLFW_STENCIL_BITS, 0);
             // in fullscreen the tank stays where it is when another window is clicked; by default it would minimise itself
             glfwWindowHint(GLFW_AUTO_ICONIFY, GLFW_FALSE);
             window = glfwCreateWindow(w, h, "Aquarium", NULL, NULL);
-            if (window == NULL) throw new IllegalStateException("no window with OpenGL 3.2");
+            if (window == NULL) throw new IllegalStateException("no window with OpenGL 3.3");
             glfwMakeContextCurrent(window); GL.createCapabilities();
-            long vg = nvgCreate(NVG_ANTIALIAS);
-            if (vg == NULL) throw new IllegalStateException("drawing layer could not start");
+            seen = Seen.of(window); Stage stage = new Stage(reef);
             GLFWVidMode mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
             int rate = mode == null ? 60 : Math.max(30, mode.refreshRate());
-            glfwSwapInterval(fps >= rate ? 1 : 0);
+            // Wayland never tears, and waiting for a hidden window would block the program
+            glfwSwapInterval(fps >= rate && seen == null ? 1 : 0);
             glfwSetKeyCallback(window, (win, key, scan, action, mods) -> {
                 if (action != GLFW_PRESS) return;
                 if (key == GLFW_KEY_ESCAPE || key == GLFW_KEY_Q) glfwSetWindowShouldClose(win, true);
                 else if (key == GLFW_KEY_F || key == GLFW_KEY_F11) toggleFullscreen();
                 else if (key == GLFW_KEY_P) Pix.on = !Pix.on;
-                else if (key == GLFW_KEY_C) tank.cats = !tank.cats;
-                else if (key == GLFW_KEY_M) Main.toggleMusic(tank);
+                else if (key == GLFW_KEY_C) reef.cats = !reef.cats;
+                else if (key == GLFW_KEY_M) Main.toggleMusic(reef);
                 else if (key == GLFW_KEY_SPACE) paused = !paused;
-                else if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9) tank.summon(Tank.GUESTS[key - GLFW_KEY_1]);
+                else if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9) reef.summon(Habitat.GUESTS[key - GLFW_KEY_1]);
             });
             // the pointer is the paw: a mouse, a finger or a real paw on a touch screen
-            int[] cw = new int[1], chh = new int[1];
-            glfwSetCursorPosCallback(window, (win, cx, cy) -> { glfwGetWindowSize(win, cw, chh); tank.pawAt(cx, cy, cw[0], chh[0]); });
+            int[] cw = new int[1], chh = new int[1]; double[] mx = new double[1], my = new double[1], moved = { glfwGetTime() };
+            glfwSetCursorPosCallback(window, (win, cx, cy) -> { moved[0] = glfwGetTime(); glfwGetWindowSize(win, cw, chh); reef.pawAt(cx, cy, cw[0], chh[0]); });
+            glfwSetMouseButtonCallback(window, (win, button, action, mods) -> { if (action == GLFW_PRESS && !reef.cats) { glfwGetCursorPos(win, mx, my); glfwGetWindowSize(win, cw, chh); reef.feed(mx[0], my[0], cw[0], chh[0]); } });
             if (startFull) toggleFullscreen();
-            boolean debug = System.getenv("AQUARIUM_DEBUG") != null; int frames = 0; double mark = glfwGetTime(), work = 0, wPaint = 0, wSend = 0;
+            boolean debug = System.getenv("AQUARIUM_DEBUG") != null; int frames = 0; double mark = glfwGetTime(), life = 0, send = 0;
             if (debug) System.err.println("renderer: " + glGetString(GL_RENDERER) + " | " + glGetString(GL_VERSION));
             String shot = System.getenv("AQUARIUM_DEBUG_SHOT"); int drawn = 0;
-            GlPen pen = new GlPen(vg);
             int[] ww = new int[1], wh = new int[1], fw = new int[1], fh = new int[1];
-            double last = glfwGetTime();
+            double worst = 0; int late = 0; double last = glfwGetTime(), next = last, scale = 1, judged = last; boolean hidden = false;
             while (!glfwWindowShouldClose(window)) {
                 // nothing is computed or drawn while nobody can see it
                 if (paused || glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_TRUE || glfwGetWindowAttrib(window, GLFW_VISIBLE) == GLFW_FALSE) {
-                    glfwWaitEventsTimeout(0.5); last = glfwGetTime(); continue;
+                    rest(); last = next = glfwGetTime(); continue;
                 }
                 glfwPollEvents();
-                double now = glfwGetTime(), dt = Math.min(0.1, now - last); last = now;
+                if (seen != null && seen.hidden()) { rest(); last = next = glfwGetTime(); continue; }
+                double now = glfwGetTime(), dt = Math.min(0.1, now - last); worst = Math.max(worst, now - last); if (now - last > 1.5 / fps) late++; last = now;
+                // the pointer disappears when it rests over the fullscreen picture
+                boolean hide = fullscreen && now - moved[0] > 3; if (hide != hidden) { hidden = hide; glfwSetInputMode(window, GLFW_CURSOR, hide ? GLFW_CURSOR_HIDDEN : GLFW_CURSOR_NORMAL); }
                 glfwGetWindowSize(window, ww, wh); glfwGetFramebufferSize(window, fw, fh);
-                if (ww[0] <= 0 || wh[0] <= 0) { glfwWaitEventsTimeout(0.2); continue; }
-                tank.W = Tank.H * ww[0] / wh[0]; tank.step(dt);
-                glViewport(0, 0, fw[0], fh[0]); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-                nvgBeginFrame(vg, ww[0], wh[0], fw[0] / (float) ww[0]);        // drawn at the full resolution of the screen
-                double t1 = glfwGetTime(); pen.begin(); tank.paint(pen, ww[0], wh[0]); double t2 = glfwGetTime();
-                nvgEndFrame(vg); pen.end();
+                if (fw[0] <= 0 || fh[0] <= 0) { glfwWaitEventsTimeout(0.2); continue; }
+                reef.aspect(fw[0] / (double) fh[0]); reef.step(dt); double t1 = glfwGetTime();
+                stage.draw(0, fw[0], fh[0], scale);
                 if (shot != null && ++drawn > Integer.getInteger("aquarium.debugFrames", 600)) { save(shot, fw[0], fh[0]); shot = null; }
-                work += glfwGetTime() - now; wPaint += t2 - t1; wSend += glfwGetTime() - t2;
+                life += t1 - now; send += glfwGetTime() - t1;
+                if (seen != null) seen.ask();
                 glfwSwapBuffers(window);
-                // keep the pace ourselves as well: not every window system holds the frame back
-                double spare = 1.0 / fps - (glfwGetTime() - now) - 0.0005;
+                // a card that cannot keep up works the picture out a little coarser, one with room to spare finer again
+                if (now - judged > 1.5 && stage.timing.all() > 0) {
+                    double room = 1000.0 / fps, used = stage.timing.all(); judged = now;
+                    if (used > room * 0.86 && scale > 0.5) scale = Math.max(0.5, scale - 0.1);
+                    else if (scale < 1 && used * Math.pow((scale + 0.1) / scale, 2) < room * 0.66) scale = Math.min(1, scale + 0.1);
+                }
+                // keep the pace ourselves: every picture has its appointed time, so small delays do not add up
+                next = Math.max(next + 1.0 / fps, glfwGetTime() - 0.5 / fps); double spare = next - glfwGetTime() - 0.0003;
                 if (spare > 0) { try { Thread.sleep((long) (spare * 1000), (int) (spare * 1e9 % 1e6)); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }
-                if (debug && ++frames == 120) { double n2 = glfwGetTime(); System.err.printf("%.1f frames per second, %.2f ms work per frame (scene %.2f, card %.2f, calls %d)%n", frames / (n2 - mark), work / frames * 1000, wPaint / frames * 1000, wSend / frames * 1000, pen.calls / frames); frames = 0; work = 0; wPaint = 0; wSend = 0; pen.calls = 0; mark = n2; }
+                if (debug && ++frames == 90) { double n2 = glfwGetTime(); System.err.printf("%.1f frames per second, longest gap %.0f ms, %d late, life %.2f ms, sending %.2f ms, card %.1f ms at %.0f %%: %s%n", frames / (n2 - mark), worst * 1000, late, life / frames * 1000, send / frames * 1000, stage.timing.all(), scale * 100, stage.timing); frames = 0; worst = 0; late = 0; life = 0; send = 0; mark = n2; }
             }
         } finally {
+            if (seen != null) seen.free();
             if (window != NULL) glfwDestroyWindow(window);
             glfwTerminate();
         }
@@ -84,14 +95,13 @@ final class GlWindow {
 
     /** For checking the picture the card produced: writes the frame just drawn to a file. */
     private static void save(String file, int w, int h) {
-        java.nio.ByteBuffer buf = org.lwjgl.BufferUtils.createByteBuffer(w * h * 4);
-        glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, buf);
-        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
-        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-            int i = ((h - 1 - y) * w + x) * 4;
-            img.setRGB(x, y, (buf.get(i) & 255) << 16 | (buf.get(i + 1) & 255) << 8 | (buf.get(i + 2) & 255));
-        }
-        try { javax.imageio.ImageIO.write(img, "png", new java.io.File(file)); } catch (java.io.IOException e) { System.err.println("could not write " + file + ": " + e.getMessage()); }
+        try { javax.imageio.ImageIO.write(Stage.read(w, h), "png", new java.io.File(file)); } catch (java.io.IOException e) { System.err.println("could not write " + file + ": " + e.getMessage()); }
+    }
+
+    /** A tenth of a second of nothing. Waiting for an event instead would never rest: some desktops send a text input event for every one that is answered. */
+    private static void rest() {
+        try { Thread.sleep(100); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        glfwPollEvents();
     }
 
     private void toggleFullscreen() {

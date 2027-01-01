@@ -1,26 +1,27 @@
-<p align="center"><img src="docs/aquarium.png" alt="The tank by day: a shoal, loners, jellyfish, a crab and a cassette on the ground with its tape drifting up" width="100%"></p>
+<p align="center"><img src="docs/aquarium.jpg" alt="The reef by day: a whale passes behind the rocks, red fish cross the sand, a television shows a page of text" width="100%"></p>
 
 # Aquarium
 
-A calm aquarium for the desktop. It follows the time of day, and if you let it, it moves with the music the
-computer plays. A shoal, a few loners, jellyfish and a crab live in it. Now and then a guest
-passes through (a whale, a shark, a turtle) or something from another era sinks to the ground (a record, floppy
-disks, a cassette, a television, a tape head, a bottle).
+A calm coral reef for the desktop. It follows the time of day, and if you let it, it moves with the music the
+computer plays. The reef grows anew at every start. Shoals, a dozen kinds of fish, jellyfish, garden eels and a
+crab live in it. Now and then a guest passes through (a whale, a shark, a turtle) or something from another era
+sinks to the ground (a record, floppy disks, a cassette, a television, a tape head, a bottle).
 
-The graphics card draws the picture, so the processor stays nearly idle. If the card cannot be used, the program
-falls back to drawing in software.
+Everything is computed while you watch: the rock, the corals, the fish and the light that falls through the moving
+waves. There are no pictures, models or sounds in the program. The graphics card draws it all. If the card cannot be
+used, the program falls back to a simpler, flat tank drawn in software.
 
-<p align="center"><img src="docs/cats.png" alt="Cat cinema: three bright yellow fish among the others, a television on the ground" width="100%"></p>
-<p align="center"><img src="docs/night.png" alt="The tank at night: glowing jellyfish, the shoal low in the water, a television on the ground" width="100%"></p>
+<p align="center"><img src="docs/night.jpg" alt="The reef at night: glowing jellyfish, coloured fish in the dark, a television with a page of text" width="100%"></p>
+<p align="center"><img src="docs/cats.jpg" alt="Cat cinema: bright yellow fish near the glass" width="100%"></p>
 
 ## Install
 
-Version 1.1.2 comes as a package for Debian 13 (trixie) on x86-64, on the
+Version 2.0 comes as a package for Debian 13 (trixie) on x86-64, on the
 [releases page](https://github.com/ro0tf1sh/aquarium/releases). It installs the Java runtime it needs and puts
 "Aquarium" into the menu of the desktop, with the entries "In a window", "Cat cinema" and "With music".
 
 ```sh
-sudo apt install ./aquarium_1.1.2-1_amd64.deb
+sudo apt install ./aquarium_2.0-1_amd64.deb
 ```
 
 After that `aquarium` starts it from a terminal, with the options below.
@@ -29,10 +30,10 @@ After that `aquarium` starts it from a terminal, with the options below.
 
 To build it yourself:
 
-
 - Java 21 or newer
 - Linux on x86-64 (the fetch script loads the Linux build of the graphics library)
-- OpenGL 3.2 for the fast path; without it the software path is used
+- OpenGL 3.3 for the reef; without it the program shows a simpler, flat tank. Integrated graphics are enough: if the
+  card cannot keep up, the picture is worked out a little coarser
 
 ## Build and run
 
@@ -54,9 +55,10 @@ To build it yourself:
 3. **Switch the music on.** Press `M` while some program plays music. A burst of bubbles answers, and from
    then on bubbles rise with the beat. The tank remembers this: the next start has the music on, until you
    press `M` again.
-4. **Work next to it.** In fullscreen the tank stays where it is when you click into another window, for
+4. **Feed them.** Click into the water and crumbs sink down; the fish nearby come for them.
+5. **Work next to it.** In fullscreen the tank stays where it is when you click into another window, for
    example on a second screen.
-5. **For the cat.** `C` switches the cat cinema on: three bright fish that flee from the pointer, or from a
+6. **For the cat.** `C` switches the cat cinema on: three bright fish that flee from the pointer, or from a
    paw on a touch screen.
 
 ## Options
@@ -73,7 +75,7 @@ To build it yourself:
 | `--pixel` | draw the finds from another era as picture elements |
 | `--fps N` | frames per second, 5 to 120 (default 30) |
 | `--seed N` | the same number gives the same tank |
-| `--software` | let the processor draw instead of the graphics card |
+| `--software` | let the processor draw a simpler, flat tank instead of the graphics card |
 | `--snapshot FILE [--at SECONDS] [--size WxH]` | render one frame to a PNG without opening a window |
 
 ## Keys
@@ -87,16 +89,17 @@ To build it yourself:
 | 1 to 9 | call a guest |
 | Space | pause |
 | Esc or Q | quit |
+| Click | feed the fish (not in the cat cinema, where the pointer is the paw) |
 
 Nothing is computed or drawn while the window is minimised.
 
 ## Music
 
-<p align="center"><img src="docs/music.png" alt="The tank with music: columns of bubbles rise with the beat" width="100%"></p>
+<p align="center"><img src="docs/music.jpg" alt="The reef with music: bubbles rise and the shafts of light are brighter" width="100%"></p>
 
 With `--music`, or after the key M, the tank listens to what the computer is playing, whichever program plays
-it. Every beat sends bubbles up and makes the jellyfish pulse and the light flicker, and the louder it gets the
-more the plants sway and the livelier the shoal becomes. When the music stops the tank is as calm as before.
+it. Every beat sends bubbles up, the fish hop, the jellyfish pulse and the light breathes with it, and the louder it
+gets the more the plants sway and the faster the shoals swim. When the music stops the tank is as calm as before.
 
 For this the program reads the output of the sound server through `parec` (package `pulseaudio-utils`) or
 `pw-record` (package `pipewire-bin`), whichever is there. If the sound moves to another output, the tank finds it again after a quarter of a minute of silence. The sound is turned into two numbers, how loud it is
@@ -106,11 +109,11 @@ read at all.
 
 ## The day in the tank
 
-<p align="center"><img src="docs/dawn.png" alt="The tank at dawn: a warm glow under the surface, blue water below" width="100%"></p>
+<p align="center"><img src="docs/dawn.jpg" alt="The reef in the evening: red light under the surface, a whale passes" width="100%"></p>
 
 The tank keeps the time of the clock. Around noon the light falls deep into the water. While the sun stands
 low, in the morning and in the evening, the water near the surface turns warm. At night it is dark: the
-jellyfish glow brighter, the shoal swims slower and lower, and guests come less often. `--hour` holds one time
+jellyfish glow, some corals shine in the dark, the shoal swims slower and lower, and guests come less often. `--hour` holds one time
 of day, `--day 10` lets a whole day pass in ten minutes.
 
 ## Licence

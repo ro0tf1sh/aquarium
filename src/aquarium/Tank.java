@@ -15,41 +15,25 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
-/** The whole scene. World height is always 1000 units; the width follows the window. */
-final class Tank {
+/** The flat tank, drawn by the processor when the graphics card cannot be used. World height is always 1000 units; the width follows the window. */
+final class Tank extends Habitat {
     static final double H = 1000;
-    /** True while the graphics card draws: then nothing needs to be prepared as a picture. */
-    static boolean direct;
-    /** Guests and how often they come, relative to each other. */
-    static final String[] GUESTS = { "whale", "shark", "turtle", "record", "floppies", "cassette", "television", "tapehead", "bottle" };
     /** How hard the glass steers a hunted fish back. */
     private static final double GLASS = 2600;
-    private static final int[] WEIGHT = { 6, 4, 6, 3, 3, 4, 2, 3, 4 };
     private static final Color[] JELLY = { new Color(0x6fe9ff), new Color(0xb79bff), new Color(0xff9ecb) };
 
-    double W = 1778, t, hour = -1, pace = 1;
-    /** A whole day passes in this many seconds; 0: the tank keeps the time of the clock (or of hour, if that is set). */
-    double dayLength;
-    private final double startHour = java.time.LocalTime.now().toSecondOfDay() / 3600.0;
-    /** How loud the music is, 0 to 1, and the beat that just fell, 1 fading to 0. Both stay 0 while nobody listens. */
-    double music, beat;
-    private double heard; private int bursts;
-    private Ear ear;
-    final Random rnd;
+    double W = 1778;
     final List<Swimmer> school = new ArrayList<>(), loners = new ArrayList<>(), prey = new ArrayList<>();
-    /** Cat cinema: two or three bright fish join the others, dart about and flee from whatever touches the glass. */
-    boolean cats;
     private double pawX, pawY, pawT = -99;
     final List<Jelly> jellies = new ArrayList<>();
     final List<Visitor> visitors = new ArrayList<>();
     final Crab crab = new Crab();
     private final List<double[]> bubbles = new ArrayList<>(), motes = new ArrayList<>(), weeds = new ArrayList<>(), rocks = new ArrayList<>(), vents = new ArrayList<>();
-    private double nextVisit = 8;
     private java.awt.image.BufferedImage backdrop, sandStrip;
     private int backKey = -1;
 
     Tank(long seed) {
-        rnd = new Random(seed);
+        super(seed);
         for (int i = 0; i < 28; i++) {
             Swimmer s = new Swimmer(Species.HERRING, 300 + rnd.nextDouble() * 500, 300 + rnd.nextDouble() * 300, rnd.nextBoolean() ? 60 : -60,
                     17 + rnd.nextDouble() * 7, 0.3 + rnd.nextDouble() * 0.3, rnd.nextLong());
@@ -97,37 +81,11 @@ final class Tank {
 
     void bubble(double x, double y, double r) { bubbles.add(new double[] { x, y, r, rnd.nextDouble() * 6 }); }
 
-    /** The time of day in the tank, 0 to 24. */
-    double hourNow() {
-        if (dayLength > 0) return ((hour >= 0 ? hour : startHour) + t * 24 / dayLength) % 24;
-        return hour >= 0 ? hour % 24 : java.time.LocalTime.now().toSecondOfDay() / 3600.0;
-    }
+    @Override void aspect(double ratio) { W = H * ratio; }
 
-    /** 1 while the sun stands low, at dawn and at dusk; 0 by day and at night. */
-    double twilight() { return Math.max(0, 1 - Math.abs(daylight() - 0.3) / 0.3); }
+    @Override protected int guests() { return visitors.size(); }
 
-    /** Lets the tank listen to what the computer plays, or stops that. */
-    void listen(boolean on) {
-        if (on) { if (ear == null) ear = new Ear(); ear.start(); hear(0, 1); }
-        else if (ear != null) { ear.stop(); heard = 0; }
-    }
-
-    boolean listening() { return ear != null && ear.listening(); }
-
-    /** Tells the tank what was heard: how loud it is (0 to 1) and how many beats fell since the last time. */
-    void hear(double level, int beats) {
-        heard = Math.max(0, Math.min(1, level));
-        if (beats > 0) { beat = 1; bursts = Math.min(3, bursts + beats); }
-    }
-
-    /** 0 at night, 1 at noon. */
-    double daylight() {
-        double h = hourNow();
-        return Math.max(0, Math.min(1, (Math.cos((h - 13) * Math.PI / 12) + 0.35) / 1.1));
-    }
-
-    /** Calls a guest by name. Returns false if the name is unknown. */
-    boolean summon(String name) {
+    @Override boolean summon(String name) {
         boolean right = rnd.nextBoolean();
         double sx = W * (0.25 + rnd.nextDouble() * 0.5), wob = rnd.nextDouble() * 6;
         Visitor v;
@@ -153,28 +111,13 @@ final class Tank {
         visitors.add(v); return true;
     }
 
-    private void schedule() {
-        if (t < nextVisit) return;
-        // at night the tank is left alone more
-        nextVisit = t + (24 + rnd.nextDouble() * 22) * pace * (1 + 1.2 * (1 - daylight()));
-        if (visitors.size() >= 2) return;
-        int sum = 0; for (int w : WEIGHT) sum += w;
-        int pick = rnd.nextInt(sum), i = 0;
-        while (pick >= WEIGHT[i]) pick -= WEIGHT[i++];
-        summon(GUESTS[i]);
-    }
-
-    /** Something touched the glass at this point of the picture (given in the units of a picture pw by ph large). */
-    void pawAt(double px, double py, double pw, double ph) {
+    @Override void pawAt(double px, double py, double pw, double ph) {
         if (pw <= 0 || ph <= 0) return;
         pawX = px * H / ph + Math.sin(t * 0.05) * 40; pawY = py * H / ph; pawT = t;
     }
 
-    void step(double dt) {
-        t += dt;
-        if (listening()) hear(ear.level(), ear.takeBeats());
-        music += (heard - music) * (1 - Math.exp(-dt / 0.4)); beat *= Math.exp(-dt / 0.22);
-        if (music < 1e-4) music = 0; if (beat < 1e-4) beat = 0;
+    @Override void step(double dt) {
+        advance(dt);
         // every beat sends a few bubbles up from one of the vents
         for (; bursts > 0; bursts--) {
             double[] v = vents.get(rnd.nextInt(vents.size())); double x = v[0] % (W + 200) - 100;
@@ -293,13 +236,7 @@ final class Tank {
         Color top = mix(new Color(0x04101f), new Color(0x10506a), day), glow = new Color(0xe8, 0x86, 0x4a, (int) Math.round(150 * low)), noGlow = new Color(0xe8, 0x86, 0x4a, 0), deep = mix(new Color(0x00030a), new Color(0x031628), day);
         Color water = mix(top, deep, 0.55);
         double dim = 0.08 + (1 - day) * 0.2;
-        if (direct) {
-            // the graphics card paints the still parts anew in every frame, that costs it nothing
-            g.setPaint(new GradientPaint(0, 0, top, 0, (float) H, deep)); g.fill(new Rectangle2D.Double(0, 0, W + 2, H));
-            if (low > 0) { g.setPaint(new GradientPaint(0, 0, glow, 0, (float) (H * 0.42), noGlow)); g.fill(new Rectangle2D.Double(0, 0, W + 2, H * 0.42)); }
-            g.setColor(mix(deep, water, 0.45));
-            for (double[] r : rocks) { double x = wrap(r[0]); g.fill(new Ellipse2D.Double(x - r[2], H - 60 - r[1], 2 * r[2], 2 * r[1])); }
-        } else {
+        {
             // everything that does not move is painted once and reused: water, rocks, darkened corners, sand
             int dw = (int) Math.ceil(pw * at0.getScaleX()), dh = (int) Math.ceil(ph * at0.getScaleY()), key = (int) Math.round(day * 400);
             if (backdrop == null || backdrop.getWidth() != dw || backdrop.getHeight() != dh || key != backKey) {
@@ -345,13 +282,7 @@ final class Tank {
         for (Drawable d : all) { double shift = cam * (1 - d.z()); g.translate(-shift, 0); d.paint(g, water, dim); g.translate(shift, 0); }
 
         // seabed
-        if (direct) {
-            Path2D sand = new Path2D.Double(); sand.moveTo(-50, H);
-            for (double x = -50; x <= W + 50; x += 25) sand.lineTo(x, bed(x + cam));
-            sand.lineTo(W + 50, H); sand.closePath();
-            g.setPaint(new GradientPaint(0, (float) (H - 110), mix(mix(new Color(0x0e141c), new Color(0x33444d), day), water, 0.3), 0, (float) H, mix(new Color(0x05080d), new Color(0x121b22), day)));
-            g.fill(sand);
-        } else blit(g, at0, sandStrip, (-100 - cam) * s, (H - 150) * s);
+        blit(g, at0, sandStrip, (-100 - cam) * s, (H - 150) * s);
         g.translate(-cam, 0); crab.paint(g, water, dim, bed(crab.x) - 8 * beat * music); g.translate(cam, 0);
         weeds(g, water, cam, false, dim);
 
@@ -378,11 +309,6 @@ final class Tank {
         for (double x = 0; x <= W + 20; x += 20) surf.lineTo(x, 34 + 6 * Math.sin(x * 0.012 + t * 0.8) + 3 * Math.sin(x * 0.031 - t * 1.3));
         surf.lineTo(W + 20, 0); surf.closePath();
         g.setColor(new Color(0.75f, 0.93f, 1f, (float) (0.03 + 0.07 * day))); g.fill(surf);
-        if (direct) {
-            g.setPaint(new RadialGradientPaint((float) (W / 2), (float) (H * 0.45), (float) (Math.max(W, H) * 0.75), new float[] { 0.55f, 1f },
-                    new Color[] { new Color(0, 0, 0, 0), new Color(0, 0, 0, 170) }));
-            g.fill(new Rectangle2D.Double(0, 0, W + 2, H));
-        }
     }
 
     /** Copies a prepared picture straight to the screen, point for point. px and py are panel coordinates. */

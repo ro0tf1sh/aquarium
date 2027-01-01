@@ -2,8 +2,8 @@
 Type=Application
 Name=Aquarium
 GenericName=Desktop aquarium
-Comment=A calm aquarium with a shoal, guests and finds from another era
-Comment[de]=Ein ruhiges Aquarium mit Schwarm, Gästen und Fundstücken
+Comment=A calm coral reef with shoals, guests and finds from another era
+Comment[de]=Ein ruhiges Korallenriff mit Schwärmen, Gästen und Fundstücken
 Exec=aquarium --fullscreen
 Icon=aquarium
 Terminal=false

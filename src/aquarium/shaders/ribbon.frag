@@ -1,0 +1,2 @@
+in vec3 vPos, vNor; in float vAlong; out vec4 oCol; uniform float uSunlit;
+void main() { vec3 v = normalize(uEye.xyz - vPos), n = normalize(vNor); if (dot(n, v) < 0.0) n = -n; vec3 c = vec3(0.085, 0.035, 0.018) * lightOn(vPos, n, 1.0, uSunlit); float f = 0.06 + 0.94 * pow(1.0 - dot(n, v), 5.0); c += waterCol(reflect(-v, n)) * f + sunAt(vPos) * net(vPos) * 0.6 * pow(max(dot(n, normalize(v + uSun.xyz)), 0.0), 18.0); oCol = vec4(throughWater(c, vPos), 1); }

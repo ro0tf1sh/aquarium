@@ -53,17 +53,18 @@ Architecture: amd64
 Maintainer: ro0tf1sh <174520349+ro0tf1sh@users.noreply.github.com>
 Installed-Size: $size
 Depends: default-jre (>= 2:1.21) | java21-runtime
-Recommends: pulseaudio-utils | pipewire-bin, libgl1, libx11-6, libxrandr2, libxinerama1, libxcursor1, libxi6, libxkbcommon0, libwayland-client0
+Recommends: pulseaudio-utils | pipewire-bin, libgl1, libegl1, libx11-6, libxrandr2, libxinerama1, libxcursor1, libxi6, libxkbcommon0, libwayland-client0, libwayland-cursor0, libwayland-egl1
 Section: misc
 Priority: optional
 Homepage: https://github.com/ro0tf1sh/aquarium
 Description: calm aquarium for the desktop
- A shoal, a few loners, jellyfish and a crab live in the tank. Now and then
- a guest passes through (a whale, a shark, a turtle) or something from another
+ A coral reef in three dimensions, grown anew at every start. Shoals, a dozen
+ kinds of fish, jellyfish, garden eels and a crab live in it. Now and then a guest
+ passes through (a whale, a shark, a turtle) or something from another
  era sinks to the ground. A cat cinema adds bright fish that flee from the
  pointer. The tank follows the time of day and can move with the music the
- computer plays. The graphics card draws the picture, so the processor stays nearly
- idle; without it the program draws in software.
+ computer plays. The graphics card draws the picture, which needs
+ OpenGL 3.3; without it the program draws a simpler, flat tank in software.
 EOF
 chmod -R u=rwX,go=rX "$root"
 find "$root" -exec touch -h -d "@$stamp" {} +
