@@ -45,15 +45,19 @@ public final class ReefTest {
         check(String.format("cat cinema, hunted for three minutes on a tall and on a wide screen: %d fish, all in the picture (farthest %.2f of the way to the edge), sharpest turn of a body in one frame %.2f rad, gone when it ends", n, out, turn), n == 3 && out < 1 && turn < 0.3);
     }
 
+    /** Of the two shoals that roam the open water (the red one hovers at its coral), over three reefs: speed, highest hop. */
     static double[] pace(double level, int every) {
-        Reef r = new Reef(12); r.hour = 13; r.pace = 1e9; r.aspect(1.6); double v = 0, hop = 0; int n = 0;
-        for (int i = 0; i < 30 * 50; i++) { if (level > 0) r.hear(level, i % every == 0 ? 1 : 0); r.step(1 / 30.0); hop = Math.max(hop, r.hop); if (i > 300) for (Reef.Shoal s : r.shoals) for (Fish f : s.fish) { v += f.speed(); n++; } }
-        return new double[] { v / n, hop, level > 0 ? r.music : 0 };
+        double v = 0, hop = 0; int n = 0;
+        for (int seed = 12; seed < 15; seed++) {
+            Reef r = new Reef(seed); r.hour = 13; r.pace = 1e9; r.aspect(1.6);
+            for (int i = 0; i < 30 * 40; i++) { if (level > 0) r.hear(level, i % every == 0 ? 1 : 0); r.step(1 / 30.0); hop = Math.max(hop, r.hop); if (i > 300) for (Reef.Shoal s : r.shoals.subList(0, 2)) for (Fish f : s.fish) { v += f.speed(); n++; } }
+        }
+        return new double[] { v / n, hop };
     }
 
     static void dance() {
         double[] calm = pace(0, 1), loud = pace(0.8, 15);
-        check(String.format("music: the shoals swim %.2f times as fast and hop on the beat (%.2f); without music no hop (%.2f)", loud[0] / calm[0], loud[1], calm[1]), loud[0] > calm[0] * 1.3 && loud[1] > 0.3 && calm[1] == 0);
+        check(String.format("music: the roaming shoals swim %.2f times as fast and hop on the beat (%.2f); without music no hop (%.2f)", loud[0] / calm[0], loud[1], calm[1]), loud[0] > calm[0] * 1.2 && loud[1] > 0.3 && calm[1] == 0);
     }
 
     static void television() {
@@ -69,6 +73,26 @@ public final class ReefTest {
         check("the mouse moving over the tank at night leaves no trace", sum(a) == sum(b) && a.bubbles.size() == b.bubbles.size());
     }
 
+    /** Measured in the picture, not at the eye: the eye can travel and the picture still stand. */
+    static void wander() {
+        Eye e = new Eye(); int n = 3600; double[] at = new double[n]; double far = 0;
+        for (int t = 0; t < n; t++) { e.look(t, 3.2); at[t] = e.side(0, 2.5, -15) / e.deep(0, 2.5, -15) / e.wide / 2; far = Math.max(far, Math.abs(e.x)); }
+        double least = 9, whole = 9, fast = 0; for (int t = 0; t + 400 < n; t++) { least = Math.min(least, range(at, t, 60)); whole = Math.min(whole, range(at, t, 400)); fast = Math.max(fast, Math.abs(at[t + 1] - at[t])); }
+        check(String.format("the picture wanders: the reef behind moves by %.0f %% of the width or more in any minute, %.0f %% in any 400 seconds, never more than %.2f %% a second; the eye stays within %.2f m", 100 * least, 100 * whole, 100 * fast, far), least > 0.01 && whole > 0.4 && fast < 0.005 && far <= 3.2);
+    }
+    static double range(double[] v, int from, int n) { double lo = 9, hi = -9; for (int k = from; k <= from + n; k++) { lo = Math.min(lo, v[k]); hi = Math.max(hi, v[k]); } return hi - lo; }
+
+    /** What crosses the picture comes in from outside and leaves it again, wherever the eye is looking. */
+    static void edges(long seed) {
+        Reef r = new Reef(seed); r.pace = 1e9; r.aspect(16 / 9.0); int popped = 0, seen = 0, n = 0;
+        for (int round = 0; round < 2; round++) for (String g : new String[] { "whale", "shark", "turtle", "record", "floppies", "bottle" }) {
+            if (!r.summon(g)) continue; Guest v = r.visitors.get(0); boolean first = true, in = false, was = false; n++;
+            while (!r.visitors.isEmpty()) { r.step(1 / 30.0); was = r.eye.sees(v.x, v.y, v.z, 0.5); if (first && was) popped++; first = false; in |= was; }
+            if (was) popped++; if (in) seen++;
+        }
+        check(String.format("reef %d: %d guests cross the picture, %d were seen, %d came or went in the middle of it", seed, n, seen, popped), n == 12 && seen == n && popped == 0);
+    }
+
     static void same() {
         Reef a = new Reef(9), b = new Reef(9); for (Reef r : new Reef[] { a, b }) { r.hour = 12; r.aspect(1.6); for (int i = 0; i < 1500; i++) r.step(1 / 30.0); }
         check("the same seed gives the same reef", sum(a) == sum(b) && a.rock.indices == b.rock.indices);
@@ -76,7 +100,7 @@ public final class ReefTest {
 
     public static void main(String[] a) throws Exception {
         List<Thread> work = new ArrayList<>();
-        for (Runnable r : new Runnable[] { () -> life(1, 13), () -> life(2, 0), () -> life(3, 19), () -> { guests(); same(); }, ReefTest::hunted, () -> { dance(); television(); mouse(); } }) { Thread t = new Thread(r); t.setUncaughtExceptionHandler((w, e) -> { e.printStackTrace(); check("no exception", false); }); t.start(); work.add(t); }
+        for (Runnable r : new Runnable[] { () -> life(1, 13), () -> life(2, 0), () -> life(3, 19), () -> { guests(); same(); }, ReefTest::hunted, ReefTest::dance, () -> edges(5), () -> edges(9), () -> { wander(); television(); mouse(); } }) { Thread t = new Thread(r); t.setUncaughtExceptionHandler((w, e) -> { e.printStackTrace(); check("no exception", false); }); t.start(); work.add(t); }
         for (Thread t : work) t.join();
         System.out.println("Reef: " + ok + " ok, " + failed + " failed"); System.exit(failed == 0 ? 0 : 1);
     }

@@ -28,12 +28,12 @@ abstract class Guest {
 
         Swims(Reef r, Breed breed, double far, double close, double level, double speed, double radius, double force) {
             this.breed = breed; this.record = breed == null && force == 1; this.far = far; this.close = close; this.level = level + r.rnd.nextGaussian() * 0.35; this.speed = speed; this.radius = radius; this.force = force; dir = r.rnd.nextBoolean() ? 1 : -1;
-            span = r.eye.wide * far + (breed == null ? 1.5 : breed.length() * 0.9 + 1); start = r.eye.x; x = start - dir * span; z = -far; y = level; heading = dir > 0 ? 0 : Math.PI;
+            span = (r.eye.edge(-far, 1) - r.eye.edge(-far, -1)) / 2 + (breed == null ? 1.5 : breed.length() * 0.9 + 1); start = (r.eye.edge(-far, 1) + r.eye.edge(-far, -1)) / 2; x = start - dir * span; z = -far; y = level; heading = dir > 0 ? 0 : Math.PI;
         }
 
         @Override void step(double dt, Reef r) {
-            t += dt; double u = Math.min(1, t * speed / (2 * span)); if (u >= 1) done = true;
-            double nx = start + dir * span * (2 * u - 1), nz = -far + (far - close) * Math.pow(Math.sin(Math.PI * u), 2), ny = level + 0.35 * Math.sin(t * 0.33) + lift;
+            t += dt; double way = t * speed / (2 * span), u = Math.min(1, way); if (way >= 1 && !r.eye.sees(x, y, z, breed == null ? 1.4 : breed.length())) done = true;
+            double nx = start + dir * span * (2 * way - 1), nz = -far + (far - close) * Math.pow(Math.sin(Math.PI * u), 2), ny = level + 0.35 * Math.sin(t * 0.33) + lift;
             // over the stones, not through them
             double size = breed == null ? 0.9 : breed.length() * 0.28, need = size + 0.25, c = r.ground.clear(nx + dir * size, ny, nz); if (breed != Breed.WHALE) lift += (c < need ? 0.9 : lift > 0 ? -0.18 : 0) * dt; lift = Math.max(0, Math.min(Ground.SURFACE - 1.3 - level, lift));
             if (!first && dt > 0) { double want = Math.atan2(nz - pz, nx - px), d = Math.atan2(Math.sin(want - heading), Math.cos(want - heading)), step = d * Math.min(1, 2.5 * dt); heading += step; bend += (Math.max(-0.5, Math.min(0.5, step / dt * 0.8)) - bend) * Math.min(1, 2 * dt); roll += (Math.max(-0.5, Math.min(0.5, step / dt * 0.7)) - roll) * Math.min(1, 1.5 * dt); fy += (Math.max(-0.5, Math.min(0.5, (ny - py) / (dt * speed))) - fy) * Math.min(1, 1.5 * dt); } else heading = dir > 0 ? 0 : Math.PI;
@@ -54,10 +54,10 @@ abstract class Guest {
         private final List<double[]> tone = new ArrayList<>(); private final double[] sun;
 
         Disks(Reef r) {
-            dir = r.rnd.nextBoolean() ? 1 : -1; depth = 6.5 + 2 * r.rnd.nextDouble(); span = r.eye.wide * depth + 2.5; start = r.eye.x; level = 3.2 + r.rnd.nextDouble(); disk = new double[12][]; out = new boolean[12]; sun = new double[12]; java.util.Arrays.fill(sun, 1);
+            dir = r.rnd.nextBoolean() ? 1 : -1; depth = 6.5 + 2 * r.rnd.nextDouble(); span = (r.eye.edge(-depth, 1) - r.eye.edge(-depth, -1)) / 2 + 3.5; start = (r.eye.edge(-depth, 1) + r.eye.edge(-depth, -1)) / 2; level = 3.2 + r.rnd.nextDouble(); disk = new double[12][]; out = new boolean[12]; sun = new double[12]; java.util.Arrays.fill(sun, 1);
             for (int i = 0; i < disk.length; i++) { disk[i] = new double[] { r.rnd.nextGaussian() * 0.95, r.rnd.nextGaussian() * 0.5, r.rnd.nextGaussian() * 0.8, r.rnd.nextDouble() * 6.28, 0.30 + 0.08 * r.rnd.nextDouble() }; tone.add(Growth.hue(CASE[r.rnd.nextInt(CASE.length)])); }
         }
-        @Override void step(double dt, Reef r) { t += dt; x = start + dir * (t * 0.5 - span); z = -depth; y = level + 0.25 * Math.sin(t * 0.4); if (t * 0.5 > 2 * span) done = true; for (int i = 0; i < disk.length; i++) { double[] p = at(i); double c = r.ground.clear(p[0], p[1], p[2]); if (c < 0.5) disk[i][1] += dt * 0.8; sun[i] += (r.ground.sun(p[0], p[1], p[2]) - sun[i]) * Math.min(1, dt * 3); } }
+        @Override void step(double dt, Reef r) { t += dt; x = start + dir * (t * 0.5 - span); z = -depth; y = level + 0.25 * Math.sin(t * 0.4); if (t * 0.5 > 2 * span && !r.eye.sees(x, y, z, 3)) done = true; for (int i = 0; i < disk.length; i++) { double[] p = at(i); double c = r.ground.clear(p[0], p[1], p[2]); if (c < 0.5) disk[i][1] += dt * 0.8; sun[i] += (r.ground.sun(p[0], p[1], p[2]) - sun[i]) * Math.min(1, dt * 3); } }
         private double[] at(int i) { double[] d = disk[i]; return new double[] { x + d[0] + 0.15 * Math.sin(t * 0.8 + d[3]), y + d[1] + 0.12 * Math.sin(t * 1.3 + d[3]), z + d[2] + 0.15 * Math.cos(t * 0.6 + d[3]) }; }
         @Override void show(Stage s) { for (int i = 0; i < disk.length; i++) { double[] d = disk[i], p = at(i); s.find("floppy", 2, p[0], p[1], p[2], d[4], 0.5 * Math.sin(t * 0.9 + d[3]) + dir * 0.25, 0.25 * Math.sin(t * 1.1 + d[3]), 0.3 * Math.sin(t * 1.3 + d[3] + 1.2), tone.get(i), sun[i], 0, 0); } }
     }
@@ -71,7 +71,7 @@ abstract class Guest {
             // each television shows one page for as long as it glows, the next one shows the next page
             if (name.equals("television") && r.visitors.stream().noneMatch(g -> g instanceof Sinks s && s.name.equals(name))) r.page++;
             double a = 0, b = -6.5; double best = -9;
-            for (int i = 0; i < 60; i++) { double nz = -5.6 - 2.6 * r.rnd.nextDouble(), nx = r.eye.x + (r.rnd.nextDouble() * 2 - 1) * -nz * r.eye.wide * 0.6, c = Math.min(1.2, r.ground.stoneAt(nx, r.ground.sand(nx, nz) + 0.4, nz)); for (Guest g : r.visitors) if (g instanceof Sinks) c = Math.min(c, Math.hypot(g.x - nx, g.z - nz) - 1.2); if (c > best) { best = c; a = nx; b = nz; } }
+            for (int i = 0; i < 60; i++) { double nz = -5.6 - 2.6 * r.rnd.nextDouble(), nx = r.eye.edge(nz, (r.rnd.nextDouble() * 2 - 1) * 0.6), c = Math.min(1.2, r.ground.stoneAt(nx, r.ground.sand(nx, nz) + 0.4, nz)); for (Guest g : r.visitors) if (g instanceof Sinks) c = Math.min(c, Math.hypot(g.x - nx, g.z - nz) - 1.2); if (c > best) { best = c; a = nx; b = nz; } }
             gx = a; gz = b; x = gx; z = gz; y = Ground.SURFACE + 0.5; turn = (r.rnd.nextDouble() - 0.5) * 0.9 - gx * 0.05; lean = (r.rnd.nextBoolean() ? 1 : -1) * (0.08 + 0.10 * r.rnd.nextDouble()); tilt = name.equals("cassette") ? -0.32 : -0.10;
             tape = name.equals("cassette") ? new double[46][] : null; if (tape != null) for (int i = 0; i < tape.length; i++) tape[i] = new double[] { x, y + i * 0.05, z };
         }
@@ -110,8 +110,8 @@ abstract class Guest {
     /** A corked bottle with a note inside, riding the surface. */
     static final class Floats extends Guest {
         private final int dir; private final double span, start;
-        Floats(Reef r) { dir = r.rnd.nextBoolean() ? 1 : -1; z = -15.5; start = r.eye.x; span = r.eye.wide * 15.5 + 1.5; }
-        @Override void step(double dt, Reef r) { t += dt; x = start + dir * (t * 0.30 - span); y = Ground.SURFACE - 0.12 + 0.10 * Math.sin(t * 0.9); if (t * 0.30 > 2 * span) done = true; }
+        Floats(Reef r) { dir = r.rnd.nextBoolean() ? 1 : -1; z = -15.5; start = (r.eye.edge(z, 1) + r.eye.edge(z, -1)) / 2; span = (r.eye.edge(z, 1) - r.eye.edge(z, -1)) / 2 + 2.5; }
+        @Override void step(double dt, Reef r) { t += dt; x = start + dir * (t * 0.30 - span); y = Ground.SURFACE - 0.12 + 0.10 * Math.sin(t * 0.9); if (t * 0.30 > 2 * span && !r.eye.sees(x, y, z, 1.7)) done = true; }
         @Override void show(Stage s) { s.find("bottle", 4, x, y, z, 1.7, dir > 0 ? 0.3 : Math.PI - 0.3, 0.15 * Math.sin(t * 0.6), 0.32 + 0.16 * Math.sin(t * 1.1), new double[] { 1, 1, 1 }, 1, 0, 0); }
     }
 }

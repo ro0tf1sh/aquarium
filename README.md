@@ -16,12 +16,12 @@ used, the program falls back to a simpler, flat tank drawn in software.
 
 ## Install
 
-Version 2.0 comes as a package for Debian 13 (trixie) on x86-64, on the
+Version 2.0.1 comes as a package for Debian 13 (trixie) on x86-64, on the
 [releases page](https://github.com/ro0tf1sh/aquarium/releases). It installs the Java runtime it needs and puts
 "Aquarium" into the menu of the desktop, with the entries "In a window", "Cat cinema" and "With music".
 
 ```sh
-sudo apt install ./aquarium_2.0-1_amd64.deb
+sudo apt install ./aquarium_2.0.1-1_amd64.deb
 ```
 
 After that `aquarium` starts it from a terminal, with the options below.

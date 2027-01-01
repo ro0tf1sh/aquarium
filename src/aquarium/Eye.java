@@ -9,10 +9,10 @@ final class Eye {
     double wide, high;
     static final double NEAR = 0.3, FAR = 80;
 
-    /** The eye wanders slowly along the glass; the two movements never fall into step again. */
+    /** The eye wanders slowly along the glass, from one side to the other in about four and a half minutes. The small second movement keeps it from repeating and is too weak to bring it to a halt on the way. It looks where it is going: turned back to the middle, the picture would hardly move. */
     void look(double t, double reach) {
-        x = reach * (0.72 * Math.sin(t * 0.0173) + 0.28 * Math.sin(t * 0.0411 + 1)); y = 2.35 + 0.22 * Math.sin(t * 0.029 + 2); z = 0.35 * Math.sin(t * 0.0237);
-        double yaw = -x * 0.045 + 0.03 * Math.sin(t * 0.021 + 4), pitch = 0.035 + 0.012 * Math.sin(t * 0.033);
+        x = reach * (0.86 * Math.sin(t * 0.012) + 0.14 * Math.sin(t * 0.0051)); y = 2.35 + 0.22 * Math.sin(t * 0.029 + 2); z = 0.35 * Math.sin(t * 0.0237);
+        double yaw = x * 0.06 + 0.03 * Math.sin(t * 0.0126 + 4), pitch = 0.035 + 0.012 * Math.sin(t * 0.033);
         // a very wide picture shows less height instead of bending the sides
         high = Math.tan(Math.toRadians(21.5)) * Math.pow(Math.min(1, 1.78 / aspect), 0.62); wide = high * aspect;
         double cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
@@ -31,6 +31,9 @@ final class Eye {
     double deep(double px, double py, double pz) { return (px - x) * ahead[0] + (py - y) * ahead[1] + (pz - z) * ahead[2]; }
     double side(double px, double py, double pz) { return (px - x) * right[0] + (py - y) * right[1] + (pz - z) * right[2]; }
     double over(double px, double py, double pz) { return (px - x) * up[0] + (py - y) * up[1] + (pz - z) * up[2]; }
+
+    /** Where the picture ends at the depth pz: on the left (-1), on the right (1), and its middle (0). */
+    double edge(double pz, double way) { return x + (pz - z) * (ahead[0] + right[0] * wide * way) / (ahead[2] + right[2] * wide * way); }
 
     /** Whether a ball can be seen. */
     boolean sees(double px, double py, double pz, double r) {

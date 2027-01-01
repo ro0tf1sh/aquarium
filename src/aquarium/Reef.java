@@ -112,7 +112,7 @@ final class Reef extends Habitat {
 
     private Medusa medusa(boolean anywhere) {
         Medusa m = new Medusa(); double[] p = spot(5.5, 15, 0.9, 1.0); double side = rnd.nextBoolean() ? 1 : -1; m.x = p[0]; m.y = anywhere ? Math.max(2.8, p[1]) : 3 + 2 * rnd.nextDouble(); m.z = p[2];
-        if (!anywhere) m.x = eye.x + side * (eye.wide * -m.z + 1.5);
+        if (!anywhere) m.x = eye.edge(m.z, side) + side * 1.5;
         m.vx = -side * (0.03 + 0.05 * rnd.nextDouble()); m.vz = 0.02 * rnd.nextGaussian(); m.size = 0.20 + 0.24 * Math.pow(rnd.nextDouble(), 1.5); m.phase = rnd.nextDouble() * 6; m.chance = rnd.nextDouble(); m.tint = GLOW[rnd.nextInt(GLOW.length)]; m.kind = rnd.nextInt(3) == 0 ? 1 : 0;
         return m;
     }

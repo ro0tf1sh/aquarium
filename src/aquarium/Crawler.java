@@ -13,7 +13,7 @@ final class Crawler {
         alarm += ((near ? 1 : 0) - alarm) * Math.min(1, dt * 3);
         if (pause > 0) { pause -= dt; walk += (0 - walk) * Math.min(1, dt * 6); return; }
         double dx = gx - x, dz = gz - z, d = Math.hypot(dx, dz);
-        if (d < 0.05) { pause = 1 + 6 * r.rnd.nextDouble(); way = r.rnd.nextBoolean() ? 1 : -1; for (int i = 0; i < 20; i++) { double nz = -4.6 - 3.4 * r.rnd.nextDouble(), nx = r.eye.x + (r.rnd.nextDouble() * 2 - 1) * -nz * 0.55; if (free(r, nx, nz) && free(r, (nx + x) / 2, (nz + z) / 2)) { gx = nx; gz = nz; break; } } return; }
+        if (d < 0.05) { pause = 1 + 6 * r.rnd.nextDouble(); way = r.rnd.nextBoolean() ? 1 : -1; for (int i = 0; i < 20; i++) { double nz = -4.6 - 3.4 * r.rnd.nextDouble(), nx = r.eye.edge(nz, 0) + (r.rnd.nextDouble() * 2 - 1) * -nz * 0.55; if (free(r, nx, nz) && free(r, (nx + x) / 2, (nz + z) / 2)) { gx = nx; gz = nz; break; } } return; }
         double v = 0.16 + 0.1 * r.music; x += dx / d * v * dt; z += dz / d * v * dt; y = r.ground.sand(x, z); walk += (1 - walk) * Math.min(1, dt * 6);
         // a crab goes sideways: it looks a quarter turn away from where it walks
         double want = Math.atan2(dz, dx) + way * Math.PI / 2, e = Math.atan2(Math.sin(want - heading), Math.cos(want - heading)); heading += e * Math.min(1, dt * 2.5);
