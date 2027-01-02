@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/aquarium.jpg" alt="The reef by day: a whale passes behind the rocks, red fish cross the sand, a television shows a page of text" width="100%"></p>
+<p align="center"><img src="docs/reef.webp" alt="Eight seconds of the reef by day: shoals cross the tank, light moves over the sand and a whale passes behind the rocks" width="100%"></p>
 
 # Aquarium
 
